@@ -18,6 +18,7 @@
 #include <QtGamepadLegacy/QGamepad>
 #include <QtGamepadLegacy/QGamepadManager>
 #include <QTimer>
+#include <QPointer>
 #include "ui_ABC3D.h"
 #include "StartMenu.h"
 
@@ -43,13 +44,13 @@ private:
 
     bool L2pressed = false;
     bool R2pressed = false;
+    bool APressed = false;
     QGamepad* controller = nullptr;
     QGamepadManager* controllerManager = QGamepadManager::instance();
     QList<int> devices;
-    QTimer* dPadTimer = new QTimer(this);
+    QTimer* dPadTimer = nullptr;
+    QPointer<QWidget> target = nullptr;
     QTimer* analogTimer = new QTimer(this);
-    QTimer* aButtonTimer = new QTimer(this);
-    int timerCaller = 0;
     double leftX = 0.0;
     double leftY = 0.0;
     double rightX = 0.0;

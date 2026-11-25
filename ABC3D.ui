@@ -844,7 +844,7 @@ QPushButton { background-color: #646464; }
           </property>
           <property name="icon">
            <iconset>
-            <normaloff>assets/icons/merge.svg</normaloff>assets/icons/merge.svg</iconset>
+            <normaloff>assets/icons/inset_tool.svg</normaloff>assets/icons/inset_tool.svg</iconset>
           </property>
           <property name="iconSize">
            <size>
@@ -891,7 +891,7 @@ QPushButton { background-color: #646464; }
           </property>
           <property name="icon">
            <iconset>
-            <normaloff>assets/icons/merge.svg</normaloff>assets/icons/merge.svg</iconset>
+            <normaloff>assets/icons/roof_extrusion_tool.svg</normaloff>assets/icons/roof_extrusion_tool.svg</iconset>
           </property>
           <property name="iconSize">
            <size>

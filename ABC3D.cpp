@@ -40,7 +40,6 @@ ABC3D::ABC3D(QWidget *parent)
     ui.tutorialTree->setRootIndex(tutorialFileModel->index(tutorialPath));
     ui.tutorialTree->setColumnHidden(1, true);
     ui.tutorialTree->setColumnHidden(2, true);
-    ui.tutorialTree->setColumnHidden(2, true);
     ui.tutorialTree->setColumnHidden(3, true);
     ui.tutorialTree->header()->hide();
     ui.tutorialTree->show();
@@ -500,6 +499,7 @@ ABC3D::ABC3D(QWidget *parent)
     ui.viewport->clearHistory();
 
     analogTimer->setInterval(16);
+    dPadTimer = new QTimer(this);
     dPadTimer->setInterval(16);
 
     // AI-assisted
@@ -598,14 +598,15 @@ void ABC3D::createGamepad(int id) {
     // AI-assisted
     // Timer for holding down the analog sticks
     connect(analogTimer, &QTimer::timeout, this, [this]() {
-        if (leftX != 0.0) {
-
-        }
-
         if (leftY != 0.0) {
             if (ui.viewport->getCameraType() == ORBIT) {
                 if (leftY > 0) { emit cameraKeyPressed(Axis::Z_NEG); }
                 else { emit cameraKeyPressed(Axis::Z); }
+            }
+
+            else {
+                if (leftY > 0) { emit cameraKeyPressed(Axis::Y_NEG); }
+                else { emit cameraKeyPressed(Axis::Y); }
             }
         }
 
@@ -633,24 +634,20 @@ void ABC3D::createGamepad(int id) {
     });
 
     // AI-assisted
-    auto updateDPad = [this](bool& buttonState, bool pressed) {
-        buttonState = pressed;
-
-        bool anyPressed = (dPadUp || dPadDown || dPadLeft || dPadRight);
-        if (anyPressed) {
-            if (!dPadTimer->isActive()) {
-                dPadTimer->start();
-            }
+    auto updateDPad = [this]() {
+        if (controller->buttonUp() || controller->buttonDown() ||
+            controller->buttonLeft() || controller->buttonRight()) {
+            if (!dPadTimer->isActive()) dPadTimer->start();
         }
         else {
             dPadTimer->stop();
         }
-    };
+        };
 
-    connect(controller, &QGamepad::buttonUpChanged, this, [=](bool pressed) { updateDPad(dPadUp, pressed); });
-    connect(controller, &QGamepad::buttonDownChanged, this, [=](bool pressed) { updateDPad(dPadDown, pressed); });
-    connect(controller, &QGamepad::buttonLeftChanged, this, [=](bool pressed) { updateDPad(dPadLeft, pressed); });
-    connect(controller, &QGamepad::buttonRightChanged, this, [=](bool pressed) { updateDPad(dPadRight, pressed); });
+    connect(controller, &QGamepad::buttonUpChanged, this, updateDPad);
+    connect(controller, &QGamepad::buttonDownChanged, this, updateDPad);
+    connect(controller, &QGamepad::buttonLeftChanged, this, updateDPad);
+    connect(controller, &QGamepad::buttonRightChanged, this, updateDPad);
 
     // AI-assisted
     connect(dPadTimer, &QTimer::timeout, this, [this]() {
@@ -658,13 +655,26 @@ void ABC3D::createGamepad(int id) {
         int dy = 0;
         const int step = 10;
 
-        if (dPadUp)    dy -= step;
-        if (dPadDown)  dy += step;
-        if (dPadLeft)  dx -= step;
-        if (dPadRight) dx += step;
+        if (controller->buttonUp())    dy -= step;
+        if (controller->buttonDown())  dy += step;
+        if (controller->buttonLeft())  dx -= step;
+        if (controller->buttonRight()) dx += step;
 
         if (dx != 0 || dy != 0) {
-            QCursor::setPos(QCursor::pos() + QPoint(dx, dy));
+            QPoint newGlobal = QCursor::pos() + QPoint(dx, dy);
+            QCursor::setPos(newGlobal);
+
+            if (APressed && target) {
+                if (target == ui.viewport || ui.viewport->isAncestorOf(target)) {
+                    QPoint viewportPos = ui.viewport->mapFromGlobal(newGlobal);
+                    ui.viewport->controllerToMouseDrag(Vec2f(viewportPos.x(), viewportPos.y()));
+                }
+                else {
+                    QPoint localPos = target->mapFromGlobal(newGlobal);
+                    QMouseEvent* moveEvent = new QMouseEvent(QEvent::MouseMove, localPos, newGlobal, Qt::NoButton, Qt::LeftButton, Qt::NoModifier);
+                    QApplication::postEvent(target, moveEvent);
+                }
+            }
         }
     });
 
@@ -672,16 +682,25 @@ void ABC3D::createGamepad(int id) {
     // Controller Buttons
     // A button: selects the button, mesh, or whatever else it's hovering over
     connect(controller, &QGamepad::buttonAChanged, this, [this](bool pressed) {
-        QWidget* target = QApplication::widgetAt(QCursor::pos());
-        QPoint localPosition = target->mapFromGlobal(QCursor::pos());
+        QPoint globalPos = QCursor::pos();
         if (pressed) {
-            QMouseEvent* pressEvent = new QMouseEvent(QEvent::MouseButtonPress, localPosition, QCursor::pos(), Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+            target = QApplication::widgetAt(globalPos);
+            if (!target) { return; }
+
+            APressed = true;
+            QPoint localPosition = target->mapFromGlobal(globalPos);
+            QMouseEvent* pressEvent = new QMouseEvent(QEvent::MouseButtonPress, localPosition, globalPos, Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
             QApplication::postEvent(target, pressEvent);
         }
 
         else {
-            QMouseEvent* releaseEvent = new QMouseEvent(QEvent::MouseButtonRelease, localPosition, QCursor::pos(), Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+            APressed = false;
+            if (!target) { return; }
+
+            QPoint localPosition = target->mapFromGlobal(globalPos);
+            QMouseEvent* releaseEvent = new QMouseEvent(QEvent::MouseButtonRelease, localPosition, globalPos, Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
             QApplication::postEvent(target, releaseEvent);
+            target = nullptr;
         }
     });
 
@@ -786,7 +805,7 @@ void ABC3D::createGamepad(int id) {
 
     // Home, Select, & Start
     connect(controller, &QGamepad::buttonCenterChanged, this, [this](bool pressed) {
-        if (pressed) { showStart(); }
+        if (pressed) { this->close(); }
     });
 
     connect(controller, &QGamepad::buttonStartChanged, this, [this](bool pressed) {
@@ -794,7 +813,7 @@ void ABC3D::createGamepad(int id) {
     });
 
     connect(controller, &QGamepad::buttonSelectChanged, this, [this](bool pressed) {
-        if (pressed) { this->close(); }
+        if (pressed) { ui.viewport->deleteSelection(); }
     });
 }
 

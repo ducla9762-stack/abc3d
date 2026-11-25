@@ -170,6 +170,7 @@ public:
 	void cycleNext();
 	void controllerToMousePress(QMouseEvent* event);
 	void controllerToMouseRelease(QMouseEvent* event);
+	void controllerToMouseDrag(const Vec2f& pos);
 	void controllerToMouseDoubleClick(QMouseEvent* event);
 	void controllerToContextMenu(QContextMenuEvent* event);
 	CameraType getCameraMode();

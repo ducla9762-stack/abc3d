@@ -557,6 +557,10 @@ void Viewport::mouseMoveEvent(QMouseEvent* event) {
 	return;
 }
 
+void Viewport::controllerToMouseDrag(const Vec2f& pos) {
+	mouseDragEvent(pos);
+}
+
 void Viewport::mouseDragEvent(const Vec2f& pos) {
 	// Update MouseAction struct
 	mouseAction.StartMouseDragStep(pos.x, pos.y, this->width(), this->height());
