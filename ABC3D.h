@@ -72,11 +72,18 @@ private:
         if (execResult == 4) { modelFileDialog(); }
         else if (execResult == 5) { sceneFileDialog(); }
         else if (execResult == 6) { QDesktopServices::openUrl(QUrl("https://abc3d.me")); }
+
+        // Enables controller after start menu is closed
+        devices = controllerManager->connectedGamepads();
+        if (!devices.isEmpty()) {
+            createGamepad(devices.first());
+        }
+
+        firstShow = false;
     }
 
     // Creates all the connections for controllers
     void createGamepad(int id);
-    void analogConnections(int caller, double value);
 
 private slots:
     void showPropertiesPanel() { ui.bottomRightPanels->setCurrentIndex(0); }

@@ -29,6 +29,7 @@ ABC3D::ABC3D(QWidget *parent)
     ui.helpTree->show();
     ui.helpStack->setCurrentIndex(1);
     ui.helpBrowser->setReadOnly(true);
+    ui.helpBrowser->document()->setDocumentMargin(10);
     QObject::connect(ui.helpTree, &QTreeView::pressed, this, &ABC3D::helpRowClicked);
 
     // Makes the model and tree used to view all the tutorial documents
@@ -39,11 +40,13 @@ ABC3D::ABC3D(QWidget *parent)
     ui.tutorialTree->setRootIndex(tutorialFileModel->index(tutorialPath));
     ui.tutorialTree->setColumnHidden(1, true);
     ui.tutorialTree->setColumnHidden(2, true);
+    ui.tutorialTree->setColumnHidden(2, true);
     ui.tutorialTree->setColumnHidden(3, true);
     ui.tutorialTree->header()->hide();
     ui.tutorialTree->show();
     ui.tutorialStack->setCurrentIndex(1);
     ui.tutorialBrowser->setReadOnly(true);
+    ui.tutorialBrowser->document()->setDocumentMargin(10);
     QObject::connect(ui.tutorialTree, &QTreeView::pressed, this, &ABC3D::tutorialRowClicked);
 
     QObject::connect(
@@ -86,15 +89,21 @@ ABC3D::ABC3D(QWidget *parent)
 
     // Search Bar for documents
     QLineEdit* searchBar = new QLineEdit();    
-    searchBar->setPlaceholderText("Search Help Documents");
+    searchBar->setPlaceholderText("Search Help Documents ");
     searchBar->setFixedHeight(30);
     searchBar->setContentsMargins(5, 0, 5, 0);
+    searchBar->setAlignment(Qt::AlignRight);
+    searchBar->setStyleSheet("border: 1px solid #646464;");
     ui.verticalLayout_13->addWidget(searchBar);
 
     QStringList searchList;
-    searchList << "Beveling" << "Camera Movement" << "Controls" << "Elements" << "Extrusion" 
-        << "Knife Tool" << "Loop Cutting" << "Merging" << "Refinement" << "Scene" 
-        << "Selection" << "Shapes" << "Simple Mode" << "Translation";
+    searchList << "Additive Selection Mode" << "Beveling" << "Camera Movement" << "Classic Selection Mode" 
+        << "Controller Inputs" << "Controls"  << "Decimation" << "Deletion" << "Duplication" << "Edge Flipping" 
+        << "Edge Translation Mode" << "Edges" << "Elements" << "Extrusion" << "Faces" << "Field of View" << "Free Camera Mode"
+        << "Free Translation Mode" << "Insetting" << "Knife Tool" << "Local Scale Mode" << "Loop Cutting" 
+        << "Merging" << "Objects" << "Orbit Camera Mode" << "Outward Translation Mode" << "Refinement" << "Rotation"
+        << "Scale" << "Scene" << "Selection" << "Shapes" << "Simple Mode" << "Subdivision" << "Tesselation"
+        << "Translation" << "Triangulation" << "Vertices" << "World Scale Mode";
     QCompleter* searchCompleter = new QCompleter(searchList, this);
 
     searchCompleter->setCaseSensitivity(Qt::CaseInsensitive);
@@ -462,6 +471,7 @@ ABC3D::ABC3D(QWidget *parent)
     ui.sceneTree->setAcceptDrops(true);
     ui.sceneTree->setDropIndicatorShown(true);
     ui.sceneTree->setDragDropMode(QTreeView::InternalMove);
+    ui.sceneTree->setStyleSheet("border: 1px solid #646464");
 
     sceneModel = new QStandardItemModel(this);
     sceneModel->setColumnCount(1);
@@ -489,24 +499,13 @@ ABC3D::ABC3D(QWidget *parent)
     // The startup color setup above is not a user edit.
     ui.viewport->clearHistory();
 
-    // Wait for the main application to process so it registers the controller
-    for (int i = 0; i < 10 && controllerManager->connectedGamepads().isEmpty(); i++) {
-        QCoreApplication::processEvents();
-    }
-
-    devices = controllerManager->connectedGamepads();
     analogTimer->setInterval(16);
     dPadTimer->setInterval(16);
- 
-    // Create the first controller on start
-    if (!devices.isEmpty()) {
-        createGamepad(devices.first()); 
-    }
 
     // AI-assisted
     // Handles gamepads connected after start 
     connect(controllerManager, &QGamepadManager::gamepadConnected, this, [this](int id) {
-        if (!controller) {
+        if (!controller && firstShow == false) {
             createGamepad(id);
         }
     });
@@ -805,6 +804,7 @@ void ABC3D::createSceneButton(uint i, QString name) {
     sceneModel->setData(sceneModelIndex, name);
 
     QPushButton* initButton = new QPushButton(QString::fromStdString(ui.viewport->getNames()[i]));
+    initButton->setStyleSheet("border: 1px solid #646464;");
     initButton->setStyleSheet("QPushButton:checked { background-color: red; }");
     initButton->setCheckable(true);
     sceneGroup->addButton(initButton);
@@ -1043,6 +1043,7 @@ void ABC3D::keyPressEvent(QKeyEvent* event) {
         ui.bottomRightPanels->setCurrentIndex(0);
         ui.bevelToolButton->setChecked(true);
         break;
+    // Merge
     case Qt::Key_M:
         event->accept();
         ui.viewport->setActionMerge();
@@ -1050,6 +1051,12 @@ void ABC3D::keyPressEvent(QKeyEvent* event) {
         ui.bottomRightPanels->setCurrentIndex(0);
         ui.mergeToolButton->setChecked(true);
         break;
+    // Inset
+    case Qt::Key_I:
+        event->accept();
+        //ui.viewport.setActionInset();
+
+        ui.insetToolButton->setChecked(true);
     default:
         QMainWindow::keyPressEvent(event);
         return;
@@ -1069,10 +1076,7 @@ void ABC3D::keyReleaseEvent(QKeyEvent* event) {
 
 void ABC3D::showEvent(QShowEvent* event){
     QMainWindow::showEvent(event);
-    if (firstShow) {
-        QMetaObject::invokeMethod(this, &ABC3D::showStart, Qt::QueuedConnection);
-        firstShow = false;
-    }
+    if (firstShow) { QMetaObject::invokeMethod(this, &ABC3D::showStart, Qt::QueuedConnection); }
 }
 
 void ABC3D::tutorialRowClicked(const QModelIndex& index) {
@@ -1151,35 +1155,35 @@ void ABC3D::elementChanged(Element element) {
         case VERTEX:
             // Subdivision Panel
             ui.subdivisionButton->setEnabled(false);
-            ui.subdivisionButton->setStyleSheet("QPushButton { background-color: #1c1c1c;}");
+            ui.subdivisionButton->setStyleSheet("QPushButton { background-color: #1c1c1c; color: #646464; }");
             ui.triangulationButton->setEnabled(false);
-            ui.triangulationButton->setStyleSheet("QPushButton { background-color: #1c1c1c;}");
+            ui.triangulationButton->setStyleSheet("QPushButton { background-color: #1c1c1c; color: #646464;}");
             ui.flipButton->setEnabled(false);
-            ui.flipButton->setStyleSheet("QPushButton { background-color: #1c1c1c;}");
+            ui.flipButton->setStyleSheet("QPushButton { background-color: #1c1c1c; color: #646464;}");
             ui.decimateButton->setEnabled(false);
-            ui.decimateButton->setStyleSheet("QPushButton { background-color: #1c1c1c;}");
+            ui.decimateButton->setStyleSheet("QPushButton { background-color: #1c1c1c; color: #646464;}");
             break;
         case EDGE:
             // Subdivision Panel
             ui.subdivisionButton->setEnabled(false);
-            ui.subdivisionButton->setStyleSheet("QPushButton { background-color: #1c1c1c;}");
+            ui.subdivisionButton->setStyleSheet("QPushButton { background-color: #1c1c1c; color: #646464}");
             ui.triangulationButton->setEnabled(false);
-            ui.triangulationButton->setStyleSheet("QPushButton { background-color: #1c1c1c;}");
+            ui.triangulationButton->setStyleSheet("QPushButton { background-color: #1c1c1c; color: #646464;}");
             ui.flipButton->setEnabled(true);
             ui.flipButton->setStyleSheet("QPushButton { background-color: #646464; color: white; } QPushButton:checked{ background-color: red; }");
             ui.decimateButton->setEnabled(false);
-            ui.decimateButton->setStyleSheet("QPushButton { background-color: #1c1c1c;}");
+            ui.decimateButton->setStyleSheet("QPushButton { background-color: #1c1c1c; color: #646464; ");
             break;
         case FACE:
             // Subdivision panel
             ui.subdivisionButton->setEnabled(false);
-            ui.subdivisionButton->setStyleSheet("QPushButton { background-color: #1c1c1c;}");
+            ui.subdivisionButton->setStyleSheet("QPushButton { background-color: #1c1c1c; color: #646464;}");
             ui.triangulationButton->setEnabled(true);
             ui.triangulationButton->setStyleSheet("QPushButton { background-color: #646464; color: white; } QPushButton:checked{ background-color: red; }");
             ui.flipButton->setEnabled(false);
-            ui.flipButton->setStyleSheet("QPushButton { background-color: #1c1c1c;}");
+            ui.flipButton->setStyleSheet("QPushButton { background-color: #1c1c1c; color: #646464;}");
             ui.decimateButton->setEnabled(false);
-            ui.decimateButton->setStyleSheet("QPushButton { background-color: #1c1c1c;}");
+            ui.decimateButton->setStyleSheet("QPushButton { background-color: #1c1c1c; color: #646464;}");
             break;
         case OBJECT:
             // Subdivision Panel
@@ -1188,7 +1192,7 @@ void ABC3D::elementChanged(Element element) {
             ui.triangulationButton->setEnabled(true);
             ui.triangulationButton->setStyleSheet("QPushButton { background-color: #646464; color: white; } QPushButton:checked{ background-color: red; }");
             ui.flipButton->setEnabled(false);
-            ui.flipButton->setStyleSheet("QPushButton { background-color: #1c1c1c;}");
+            ui.flipButton->setStyleSheet("QPushButton { background-color: #1c1c1c; color: #646464;}");
             ui.decimateButton->setEnabled(true);
             ui.decimateButton->setStyleSheet("QPushButton { background-color: #646464; color: white; } QPushButton:checked{ background-color: red; }");
             break;
