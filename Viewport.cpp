@@ -812,6 +812,15 @@ void Viewport::setAction(Action action) {
 		enableAllElements();
 		knifeBegin();
 	}
+
+	if (action == INSET) {
+
+	}
+
+	if (action == ROOF_EXTRUDE) {
+
+	}
+
 	hoveredGizmoAxis = MAX_UINT;
 	draggingGizmo = false;
 	draggedGizmoAxis = MAX_UINT;

@@ -30,6 +30,17 @@ ABC3D::ABC3D(QWidget *parent)
     ui.helpStack->setCurrentIndex(1);
     ui.helpBrowser->setReadOnly(true);
     ui.helpBrowser->document()->setDocumentMargin(10);
+    ui.helpBrowser->setOpenLinks(false);
+    ui.helpBrowser->setOpenExternalLinks(false);
+    connect(ui.helpBrowser, &QTextBrowser::anchorClicked, this, [this](const QUrl url) {
+        QUrl tempUrl = QUrl(url.fileName());
+        if (tempUrl == QUrl("ABC3D.me")) {
+            QDesktopServices::openUrl(QUrl("https://abc3d.me"));
+        }
+        else {
+            ui.helpBrowser->setSource(url);
+        }
+    });
     QObject::connect(ui.helpTree, &QTreeView::pressed, this, &ABC3D::helpRowClicked);
 
     // Makes the model and tree used to view all the tutorial documents
@@ -1187,6 +1198,8 @@ void ABC3D::elementChanged(Element element) {
             ui.flipButton->setStyleSheet("QPushButton { background-color: #1c1c1c; color: #646464;}");
             ui.decimateButton->setEnabled(false);
             ui.decimateButton->setStyleSheet("QPushButton { background-color: #1c1c1c; color: #646464;}");
+            ui.decimateRatioSpinner->setEnabled(false);
+            ui.decimateRatioSpinner->setStyleSheet("background-color: #1c1c1c; color: #646464;");
             break;
         case EDGE:
             // Subdivision Panel
@@ -1197,7 +1210,9 @@ void ABC3D::elementChanged(Element element) {
             ui.flipButton->setEnabled(true);
             ui.flipButton->setStyleSheet("QPushButton { background-color: #646464; color: white; } QPushButton:checked{ background-color: red; }");
             ui.decimateButton->setEnabled(false);
-            ui.decimateButton->setStyleSheet("QPushButton { background-color: #1c1c1c; color: #646464; ");
+            ui.decimateButton->setStyleSheet("QPushButton { background-color: #1c1c1c; color: #646464; }");
+            ui.decimateRatioSpinner->setEnabled(false);
+            ui.decimateRatioSpinner->setStyleSheet("background-color: #1c1c1c; color: #646464;");
             break;
         case FACE:
             // Subdivision panel
@@ -1209,6 +1224,8 @@ void ABC3D::elementChanged(Element element) {
             ui.flipButton->setStyleSheet("QPushButton { background-color: #1c1c1c; color: #646464;}");
             ui.decimateButton->setEnabled(false);
             ui.decimateButton->setStyleSheet("QPushButton { background-color: #1c1c1c; color: #646464;}");
+            ui.decimateRatioSpinner->setEnabled(false);
+            ui.decimateRatioSpinner->setStyleSheet("background-color: #1c1c1c; color: #646464;");
             break;
         case OBJECT:
             // Subdivision Panel
@@ -1220,6 +1237,8 @@ void ABC3D::elementChanged(Element element) {
             ui.flipButton->setStyleSheet("QPushButton { background-color: #1c1c1c; color: #646464;}");
             ui.decimateButton->setEnabled(true);
             ui.decimateButton->setStyleSheet("QPushButton { background-color: #646464; color: white; } QPushButton:checked{ background-color: red; }");
+            ui.decimateRatioSpinner->setEnabled(true);
+            ui.decimateRatioSpinner->setStyleSheet("background-color: #646464; color: white;");
             break;
         }
     }
