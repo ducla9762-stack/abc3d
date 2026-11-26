@@ -96,13 +96,13 @@ ABC3D::ABC3D(QWidget *parent)
     ui.verticalLayout_13->addWidget(searchBar);
 
     QStringList searchList;
-    searchList << "Additive Selection Mode" << "Beveling" << "Camera" << "Classic Selection Mode" << "Collapsing Edges"
+    searchList << "Additive Selection Mode" << "Beveling" << "Camera" << "Classic Selection Mode" << "Collapsing Edges" << "Colors"
         << "Controller Inputs" << "Controls"  << "Dissolving Edges" << "Decimation" << "Deletion" << "Duplication" << "Edge Flipping" 
         << "Edge Translation Mode" << "Edges" << "Elements" << "Extrusion" << "Faces" << "Free Camera Mode"
-        << "Free Translation Mode" << "Insetting" << "Knife Tool" << "Local Scale Mode" << "Loop Cutting" 
-        << "Merging" << "Objects" << "Orbit Camera Mode" << "Outward Translation Mode" << "Pivot" << "Refinement" << "Rotation"
-        << "Scale" << "Scene" << "Selection" << "Shapes" << "Simple Mode" << "Subdivision" << "Subdivision + Smoothing"
-        << "Translation" << "Triangulation" << "Vertices" << "World Scale Mode";
+        << "Free Translation Mode" << "Import + Export " << "Insetting" << "Knife Tool" << "Local Scale Mode" << "Loop Cutting"
+        << "Merging" << "Objects" << "Orbit Camera Mode" << "Outward Translation Mode" << "Pivot" << "Reference Images" << "Refinement" << "Rotation" << "Save + Save As"
+        << "Scale" << "Scene" << "Selection" << "Shapes" << "Simple Mode" << "Start Menu" << "Subdivision" << "Subdivision + Smoothing"
+        << "Translation" << "Triangulation" << "Undo + Redo << ""Vertices" << "World Scale Mode";
     QCompleter* searchCompleter = new QCompleter(searchList, this);
 
     searchCompleter->setCaseSensitivity(Qt::CaseInsensitive);
@@ -190,6 +190,7 @@ ABC3D::ABC3D(QWidget *parent)
     // Emits signal for when to create shapes (with resolutions)
     QObject::connect(ui.torusButton_5, &QPushButton::released, this, [=]() {
             QDialog torusResolution(this, Qt::FramelessWindowHint);
+            torusResolution.setStyleSheet("background-color: #1c1c1c; color: white; ");
 
             QGridLayout* torusLayout = new QGridLayout();
             QPushButton* create = new QPushButton("Create");
@@ -232,6 +233,7 @@ ABC3D::ABC3D(QWidget *parent)
 
     QObject::connect(ui.cylinderButton_5, &QPushButton::released, this, [=]() {
         QDialog cylinderResolution(this, Qt::FramelessWindowHint);
+        cylinderResolution.setStyleSheet("background-color: #1c1c1c; color: white; ");
 
         QGridLayout* cylinderLayout = new QGridLayout();
         QPushButton* create = new QPushButton("Create");
@@ -258,6 +260,7 @@ ABC3D::ABC3D(QWidget *parent)
 
     QObject::connect(ui.uvSphereButton_5, &QPushButton::released, this, [=]() {
         QDialog uvResolution(this, Qt::FramelessWindowHint);
+        uvResolution.setStyleSheet("background-color: #1c1c1c; color: white; ");
 
         QGridLayout* uvLayout = new QGridLayout();
         QPushButton* create = new QPushButton("Create");
@@ -929,17 +932,19 @@ void ABC3D::keyPressEvent(QKeyEvent* event) {
         event->accept();
         if (ui.viewport->knifeActive()) {
             ui.viewport->setActionSelect();
+            showPropertiesPanel();
             ui.bottomRightPanels->setCurrentIndex(0);
             ui.selectToolButton->setChecked(true);
             break;
         }
         ui.viewport->setActionKnife();
+        showPropertiesPanel();
         ui.knifeToolButton->setChecked(true);
         break;
     // Knife cut through
     case Qt::Key_X:
+        event->accept();
         if (ui.viewport->knifeActive()) {
-            event->accept();
             ui.viewport->toggleKnifeCutThrough();
         }
         break;
@@ -947,6 +952,7 @@ void ABC3D::keyPressEvent(QKeyEvent* event) {
     case Qt::Key_L:
         event->accept();
         ui.viewport->setActionLoopCut();
+        showPropertiesPanel();
         ui.loopCutToolButton->setChecked(true);
         break;
     // Loop cut: more or fewer parallel cuts

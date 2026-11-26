@@ -528,7 +528,7 @@ QPushButton { background-color: #646464; }
            <enum>Qt::ContextMenuPolicy::CustomContextMenu</enum>
           </property>
           <property name="toolTip">
-           <string extracomment="Extrude Tool">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Extrude Tool&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Extends a shape, edge, or face&lt;/p&gt;&lt;p&gt;'X' Key Shortcut&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+           <string extracomment="Extrude Tool">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Extrude Tool&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Extends a shape, edge, or face&lt;/p&gt;&lt;p&gt;'E' Key Shortcut&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
           </property>
           <property name="styleSheet">
            <string notr="true">
@@ -3338,7 +3338,6 @@ QMenuBar::item::selected { background-color: red; }
      </property>
      <addaction name="actionModel"/>
      <addaction name="actionScene"/>
-     <addaction name="actionLesson"/>
      <addaction name="actionImage"/>
     </widget>
     <widget class="QMenu" name="menuExport">
@@ -4263,8 +4262,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>SetVertexScale(double)</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>1698</x>
-     <y>917</y>
+     <x>1599</x>
+     <y>986</y>
     </hint>
     <hint type="destinationlabel">
      <x>1324</x>
@@ -4375,8 +4374,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>setCameraModeFree()</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>1698</x>
-     <y>710</y>
+     <x>1599</x>
+     <y>673</y>
     </hint>
     <hint type="destinationlabel">
      <x>607</x>
@@ -4423,8 +4422,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>SetEdgeColor(Vec3f)</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>1698</x>
-     <y>1014</y>
+     <x>1599</x>
+     <y>1089</y>
     </hint>
     <hint type="destinationlabel">
      <x>1350</x>
@@ -4439,8 +4438,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>setAlwaysShowVertices(bool)</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>1588</x>
-     <y>845</y>
+     <x>1599</x>
+     <y>881</y>
     </hint>
     <hint type="destinationlabel">
      <x>694</x>
@@ -4455,8 +4454,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>SetBackgroundColor(Vec3f)</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>1698</x>
-     <y>1042</y>
+     <x>1599</x>
+     <y>1089</y>
     </hint>
     <hint type="destinationlabel">
      <x>1331</x>
@@ -4487,8 +4486,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>SetEdgeVisibility(bool)</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>1693</x>
-     <y>845</y>
+     <x>1599</x>
+     <y>881</y>
     </hint>
     <hint type="destinationlabel">
      <x>1320</x>
@@ -4551,8 +4550,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>setAlwaysShowGrid(bool)</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>1588</x>
-     <y>817</y>
+     <x>1599</x>
+     <y>881</y>
     </hint>
     <hint type="destinationlabel">
      <x>801</x>
@@ -4567,8 +4566,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>SetFaceColor(Vec3f)</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>1578</x>
-     <y>1014</y>
+     <x>1599</x>
+     <y>1089</y>
     </hint>
     <hint type="destinationlabel">
      <x>1206</x>
@@ -4631,8 +4630,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>SetFOV(double)</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>1698</x>
-     <y>948</y>
+     <x>1599</x>
+     <y>986</y>
     </hint>
     <hint type="destinationlabel">
      <x>1334</x>
@@ -4679,8 +4678,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>SetSurfaceVisibility(bool)</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>1693</x>
-     <y>817</y>
+     <x>1599</x>
+     <y>881</y>
     </hint>
     <hint type="destinationlabel">
      <x>1334</x>
@@ -4727,8 +4726,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>SetHoverColor(Vec3f)</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>1698</x>
-     <y>1070</y>
+     <x>1599</x>
+     <y>1089</y>
     </hint>
     <hint type="destinationlabel">
      <x>88</x>
@@ -4775,8 +4774,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>SetEdgeRadius(double)</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>1698</x>
-     <y>886</y>
+     <x>1599</x>
+     <y>986</y>
     </hint>
     <hint type="destinationlabel">
      <x>1310</x>
@@ -4839,8 +4838,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>SetVertexColor(Vec3f)</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>1578</x>
-     <y>1042</y>
+     <x>1599</x>
+     <y>1089</y>
     </hint>
     <hint type="destinationlabel">
      <x>1331</x>
@@ -5015,8 +5014,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>setCameraModeOrbit()</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>1588</x>
-     <y>710</y>
+     <x>1599</x>
+     <y>673</y>
     </hint>
     <hint type="destinationlabel">
      <x>738</x>
@@ -5047,8 +5046,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>setPrimaryCamParam(Vec3f)</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>1698</x>
-     <y>740</y>
+     <x>1712</x>
+     <y>831</y>
     </hint>
     <hint type="destinationlabel">
      <x>1322</x>
@@ -5067,8 +5066,8 @@ QMenuBar::item::selected { background-color: red; }
      <y>722</y>
     </hint>
     <hint type="destinationlabel">
-     <x>1698</x>
-     <y>740</y>
+     <x>1712</x>
+     <y>831</y>
     </hint>
    </hints>
   </connection>
@@ -5181,6 +5180,38 @@ QMenuBar::item::selected { background-color: red; }
     <hint type="destinationlabel">
      <x>762</x>
      <y>638</y>
+    </hint>
+   </hints>
+  </connection>
+  <connection>
+   <sender>knifeToolButton</sender>
+   <signal>released()</signal>
+   <receiver>ABC3DClass</receiver>
+   <slot>showPropertiesPanel()</slot>
+   <hints>
+    <hint type="sourcelabel">
+     <x>27</x>
+     <y>563</y>
+    </hint>
+    <hint type="destinationlabel">
+     <x>888</x>
+     <y>622</y>
+    </hint>
+   </hints>
+  </connection>
+  <connection>
+   <sender>loopCutToolButton</sender>
+   <signal>released()</signal>
+   <receiver>ABC3DClass</receiver>
+   <slot>showPropertiesPanel()</slot>
+   <hints>
+    <hint type="sourcelabel">
+     <x>27</x>
+     <y>619</y>
+    </hint>
+    <hint type="destinationlabel">
+     <x>888</x>
+     <y>622</y>
     </hint>
    </hints>
   </connection>
