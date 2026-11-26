@@ -96,12 +96,12 @@ ABC3D::ABC3D(QWidget *parent)
     ui.verticalLayout_13->addWidget(searchBar);
 
     QStringList searchList;
-    searchList << "Additive Selection Mode" << "Beveling" << "Camera Movement" << "Classic Selection Mode" 
-        << "Controller Inputs" << "Controls"  << "Decimation" << "Deletion" << "Duplication" << "Edge Flipping" 
-        << "Edge Translation Mode" << "Edges" << "Elements" << "Extrusion" << "Faces" << "Field of View" << "Free Camera Mode"
+    searchList << "Additive Selection Mode" << "Beveling" << "Camera" << "Classic Selection Mode" << "Collapsing Edges"
+        << "Controller Inputs" << "Controls"  << "Dissolving Edges" << "Decimation" << "Deletion" << "Duplication" << "Edge Flipping" 
+        << "Edge Translation Mode" << "Edges" << "Elements" << "Extrusion" << "Faces" << "Free Camera Mode"
         << "Free Translation Mode" << "Insetting" << "Knife Tool" << "Local Scale Mode" << "Loop Cutting" 
-        << "Merging" << "Objects" << "Orbit Camera Mode" << "Outward Translation Mode" << "Refinement" << "Rotation"
-        << "Scale" << "Scene" << "Selection" << "Shapes" << "Simple Mode" << "Subdivision" << "Tesselation"
+        << "Merging" << "Objects" << "Orbit Camera Mode" << "Outward Translation Mode" << "Pivot" << "Refinement" << "Rotation"
+        << "Scale" << "Scene" << "Selection" << "Shapes" << "Simple Mode" << "Subdivision" << "Subdivision + Smoothing"
         << "Translation" << "Triangulation" << "Vertices" << "World Scale Mode";
     QCompleter* searchCompleter = new QCompleter(searchList, this);
 
@@ -343,7 +343,7 @@ ABC3D::ABC3D(QWidget *parent)
         QObject::connect(helpAction, &QAction::triggered, this, [=]() {
             ui.topRightPanels->setCurrentIndex(0);
             ui.helpStack->setCurrentIndex(0);
-            ui.helpBrowser->setSource(QUrl("assets/help documents/Camera Movement.html"));
+            ui.helpBrowser->setSource(QUrl("assets/help documents/Camera.html"));
             });
         cameraMenu.exec(QCursor::pos());
         });

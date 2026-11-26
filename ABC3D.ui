@@ -587,7 +587,7 @@ QPushButton { background-color: #646464; }
            <enum>Qt::ContextMenuPolicy::CustomContextMenu</enum>
           </property>
           <property name="toolTip">
-           <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Refinement Tool&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Brings up the panel to access subdivision, triangulation, and edge-flipping&lt;/p&gt;&lt;p&gt;'Z' Key Shortcut&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+           <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Refinement Tool&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Brings up the panel to access subdivision, triangulation, edge-flipping. and decimation&lt;/p&gt;&lt;p&gt;'Z' Key Shortcut&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
           </property>
           <property name="styleSheet">
            <string notr="true">
@@ -640,7 +640,7 @@ QPushButton { background-color: #646464; }
            <enum>Qt::ContextMenuPolicy::CustomContextMenu</enum>
           </property>
           <property name="toolTip">
-           <string extracomment="Bevel Tool">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Bevel Tool&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Make an angled cut on an edge or corner&lt;/p&gt;&lt;p&gt;'V' Key Shortcut&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+           <string extracomment="Bevel Tool">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Bevel Tool&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Make an angled cut on an edge or corner&lt;br/&gt;Allowed on all elements&lt;/p&gt;&lt;p&gt;'B' Key Shortcut&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
           </property>
           <property name="autoFillBackground">
            <bool>false</bool>
@@ -3357,8 +3357,8 @@ QMenuBar::item::selected { background-color: red; }
     </widget>
     <addaction name="menuImport"/>
     <addaction name="menuExport"/>
-    <addaction name="actionSaveAs"/>
     <addaction name="actionSave"/>
+    <addaction name="actionSaveAs"/>
     <addaction name="actionExit"/>
    </widget>
    <widget class="QMenu" name="menuEdit">
