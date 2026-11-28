@@ -136,6 +136,8 @@
     <QtMoc Include="VectorInput.h" />
     <QtMoc Include="Viewport.h" />
     <QtRcc Include="ABC3D.qrc" />
+    <ResourceCompile Include="ABC3D.rc" />
+    <Image Include="assets\icons\abc3d.ico" />
     <QtUic Include="ABC3D.ui" />
     <QtMoc Include="ABC3D.h" />
     <ClCompile Include="ABC3D.cpp" />
