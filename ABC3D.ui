@@ -123,7 +123,7 @@
          <x>0</x>
          <y>0</y>
          <width>56</width>
-         <height>1214</height>
+         <height>1224</height>
         </rect>
        </property>
        <property name="sizePolicy">
@@ -2114,8 +2114,8 @@ QTabBar {border: 0px; }</string>
                <rect>
                 <x>0</x>
                 <y>0</y>
-                <width>280</width>
-                <height>595</height>
+                <width>152</width>
+                <height>222</height>
                </rect>
               </property>
               <layout class="QGridLayout" name="gridLayout">
@@ -3301,19 +3301,19 @@ padding-bottom: 10px;
      <x>0</x>
      <y>0</y>
      <width>1777</width>
-     <height>32</height>
+     <height>22</height>
     </rect>
    </property>
    <property name="minimumSize">
     <size>
      <width>500</width>
-     <height>32</height>
+     <height>22</height>
     </size>
    </property>
    <property name="maximumSize">
     <size>
      <width>16777215</width>
-     <height>32</height>
+     <height>22</height>
     </size>
    </property>
    <property name="font">
@@ -3322,7 +3322,7 @@ padding-bottom: 10px;
     </font>
    </property>
    <property name="styleSheet">
-    <string notr="true">QMenuBar {background-color: #1c1c1c; color: white; padding-top: 5px;}
+    <string notr="true">QMenuBar {background-color: #1c1c1c; color: white; }
 QMenu {background-color: #1c1c1c; color: white; }
 QMenu::item::selected {background-color: red; }
 QMenu::item::disabled {color: #646464; }
@@ -3544,6 +3544,7 @@ QMenuBar::item::selected { background-color: red; }
     <slot>cameraKeyPress(Axis)</slot>
     <slot>setActionInset()</slot>
     <slot>setActionRoofExtrude()</slot>
+    <slot>setActionCamera()</slot>
    </slots>
   </customwidget>
   <customwidget>
@@ -3736,8 +3737,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>setActionRotate()</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>47</x>
-     <y>306</y>
+     <x>46</x>
+     <y>296</y>
     </hint>
     <hint type="destinationlabel">
      <x>668</x>
@@ -3752,8 +3753,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>setActionTranslateAxis()</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>44</x>
-     <y>194</y>
+     <x>43</x>
+     <y>184</y>
     </hint>
     <hint type="destinationlabel">
      <x>669</x>
@@ -3768,8 +3769,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>setActionExtrude()</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>43</x>
-     <y>418</y>
+     <x>42</x>
+     <y>408</y>
     </hint>
     <hint type="destinationlabel">
      <x>692</x>
@@ -3784,8 +3785,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>setActionSelect()</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>45</x>
-     <y>77</y>
+     <x>44</x>
+     <y>72</y>
     </hint>
     <hint type="destinationlabel">
      <x>666</x>
@@ -3800,8 +3801,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>setActionBevel()</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>11</x>
-     <y>530</y>
+     <x>10</x>
+     <y>520</y>
     </hint>
     <hint type="destinationlabel">
      <x>695</x>
@@ -3816,8 +3817,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>setActionTranslateAxis()</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>47</x>
-     <y>474</y>
+     <x>46</x>
+     <y>464</y>
     </hint>
     <hint type="destinationlabel">
      <x>715</x>
@@ -3832,8 +3833,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>setActionScale()</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>50</x>
-     <y>250</y>
+     <x>49</x>
+     <y>240</y>
     </hint>
     <hint type="destinationlabel">
      <x>669</x>
@@ -3848,8 +3849,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>setActionTranslateAxis()</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>43</x>
-     <y>362</y>
+     <x>42</x>
+     <y>352</y>
     </hint>
     <hint type="destinationlabel">
      <x>801</x>
@@ -3880,8 +3881,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>showPropertiesPanel()</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>50</x>
-     <y>194</y>
+     <x>49</x>
+     <y>184</y>
     </hint>
     <hint type="destinationlabel">
      <x>390</x>
@@ -3896,8 +3897,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>showCameraPanel()</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>22</x>
-     <y>137</y>
+     <x>21</x>
+     <y>128</y>
     </hint>
     <hint type="destinationlabel">
      <x>522</x>
@@ -3912,8 +3913,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>showPropertiesPanel()</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>50</x>
-     <y>250</y>
+     <x>49</x>
+     <y>240</y>
     </hint>
     <hint type="destinationlabel">
      <x>224</x>
@@ -3928,8 +3929,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>showPropertiesPanel()</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>46</x>
-     <y>418</y>
+     <x>45</x>
+     <y>408</y>
     </hint>
     <hint type="destinationlabel">
      <x>347</x>
@@ -3944,8 +3945,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>showPropertiesPanel()</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>31</x>
-     <y>306</y>
+     <x>30</x>
+     <y>296</y>
     </hint>
     <hint type="destinationlabel">
      <x>539</x>
@@ -3960,8 +3961,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>showPropertiesPanel()</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>50</x>
-     <y>530</y>
+     <x>49</x>
+     <y>520</y>
     </hint>
     <hint type="destinationlabel">
      <x>525</x>
@@ -4024,8 +4025,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>enableAllElements()</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>31</x>
-     <y>362</y>
+     <x>30</x>
+     <y>352</y>
     </hint>
     <hint type="destinationlabel">
      <x>750</x>
@@ -4040,8 +4041,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>enableElementEdge()</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>32</x>
-     <y>245</y>
+     <x>31</x>
+     <y>240</y>
     </hint>
     <hint type="destinationlabel">
      <x>750</x>
@@ -4056,8 +4057,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>enableElementFace()</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>32</x>
-     <y>245</y>
+     <x>31</x>
+     <y>240</y>
     </hint>
     <hint type="destinationlabel">
      <x>750</x>
@@ -4072,8 +4073,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>enableElementObject()</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>32</x>
-     <y>245</y>
+     <x>31</x>
+     <y>240</y>
     </hint>
     <hint type="destinationlabel">
      <x>750</x>
@@ -4088,8 +4089,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>disableElementVertex()</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>32</x>
-     <y>245</y>
+     <x>31</x>
+     <y>240</y>
     </hint>
     <hint type="destinationlabel">
      <x>750</x>
@@ -4104,8 +4105,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>enableElementObject()</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>31</x>
-     <y>306</y>
+     <x>30</x>
+     <y>296</y>
     </hint>
     <hint type="destinationlabel">
      <x>750</x>
@@ -4120,8 +4121,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>disableElementEdge()</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>31</x>
-     <y>306</y>
+     <x>30</x>
+     <y>296</y>
     </hint>
     <hint type="destinationlabel">
      <x>750</x>
@@ -4136,8 +4137,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>disableElementFace()</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>31</x>
-     <y>306</y>
+     <x>30</x>
+     <y>296</y>
     </hint>
     <hint type="destinationlabel">
      <x>750</x>
@@ -4152,8 +4153,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>disableElementVertex()</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>31</x>
-     <y>306</y>
+     <x>30</x>
+     <y>296</y>
     </hint>
     <hint type="destinationlabel">
      <x>750</x>
@@ -4168,8 +4169,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>enableAllElements()</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>30</x>
-     <y>530</y>
+     <x>29</x>
+     <y>520</y>
     </hint>
     <hint type="destinationlabel">
      <x>750</x>
@@ -4184,8 +4185,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>enableAllElements()</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>30</x>
-     <y>418</y>
+     <x>29</x>
+     <y>408</y>
     </hint>
     <hint type="destinationlabel">
      <x>750</x>
@@ -4200,8 +4201,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>enableAllElements()</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>30</x>
-     <y>474</y>
+     <x>29</x>
+     <y>464</y>
     </hint>
     <hint type="destinationlabel">
      <x>750</x>
@@ -4232,8 +4233,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>enableElementEdge()</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>1747</x>
-     <y>803</y>
+     <x>1752</x>
+     <y>798</y>
     </hint>
     <hint type="destinationlabel">
      <x>86</x>
@@ -4248,8 +4249,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>setActionCollapse()</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>1747</x>
-     <y>803</y>
+     <x>1752</x>
+     <y>798</y>
     </hint>
     <hint type="destinationlabel">
      <x>1425</x>
@@ -4265,7 +4266,7 @@ QMenuBar::item::selected { background-color: red; }
    <hints>
     <hint type="sourcelabel">
      <x>1599</x>
-     <y>986</y>
+     <y>981</y>
     </hint>
     <hint type="destinationlabel">
      <x>1324</x>
@@ -4284,8 +4285,8 @@ QMenuBar::item::selected { background-color: red; }
      <y>179</y>
     </hint>
     <hint type="destinationlabel">
-     <x>1756</x>
-     <y>1002</y>
+     <x>1761</x>
+     <y>997</y>
     </hint>
    </hints>
   </connection>
@@ -4296,8 +4297,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>setActionMerge()</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>1747</x>
-     <y>735</y>
+     <x>1752</x>
+     <y>730</y>
     </hint>
     <hint type="destinationlabel">
      <x>1421</x>
@@ -4312,8 +4313,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>disableElementFace()</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>1747</x>
-     <y>803</y>
+     <x>1752</x>
+     <y>798</y>
     </hint>
     <hint type="destinationlabel">
      <x>86</x>
@@ -4328,8 +4329,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>disableElementVertex()</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>1747</x>
-     <y>803</y>
+     <x>1752</x>
+     <y>798</y>
     </hint>
     <hint type="destinationlabel">
      <x>86</x>
@@ -4344,8 +4345,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>setLocalScaleMode()</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>1738</x>
-     <y>1095</y>
+     <x>1743</x>
+     <y>1090</y>
     </hint>
     <hint type="destinationlabel">
      <x>1103</x>
@@ -4360,8 +4361,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>setPrimarySelectionScale(Vec3f)</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>1756</x>
-     <y>1271</y>
+     <x>1761</x>
+     <y>1266</y>
     </hint>
     <hint type="destinationlabel">
      <x>727</x>
@@ -4377,7 +4378,7 @@ QMenuBar::item::selected { background-color: red; }
    <hints>
     <hint type="sourcelabel">
      <x>1599</x>
-     <y>673</y>
+     <y>668</y>
     </hint>
     <hint type="destinationlabel">
      <x>607</x>
@@ -4392,8 +4393,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>triangulateSelection()</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>1638</x>
-     <y>749</y>
+     <x>1649</x>
+     <y>744</y>
     </hint>
     <hint type="destinationlabel">
      <x>718</x>
@@ -4408,8 +4409,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>loadCube()</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>1552</x>
-     <y>717</y>
+     <x>1563</x>
+     <y>712</y>
     </hint>
     <hint type="destinationlabel">
      <x>767</x>
@@ -4425,7 +4426,7 @@ QMenuBar::item::selected { background-color: red; }
    <hints>
     <hint type="sourcelabel">
      <x>1599</x>
-     <y>1089</y>
+     <y>1084</y>
     </hint>
     <hint type="destinationlabel">
      <x>1350</x>
@@ -4441,7 +4442,7 @@ QMenuBar::item::selected { background-color: red; }
    <hints>
     <hint type="sourcelabel">
      <x>1599</x>
-     <y>881</y>
+     <y>876</y>
     </hint>
     <hint type="destinationlabel">
      <x>694</x>
@@ -4457,7 +4458,7 @@ QMenuBar::item::selected { background-color: red; }
    <hints>
     <hint type="sourcelabel">
      <x>1599</x>
-     <y>1089</y>
+     <y>1084</y>
     </hint>
     <hint type="destinationlabel">
      <x>1331</x>
@@ -4472,8 +4473,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>tessellateSelection()</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>1638</x>
-     <y>681</y>
+     <x>1649</x>
+     <y>676</y>
     </hint>
     <hint type="destinationlabel">
      <x>696</x>
@@ -4489,7 +4490,7 @@ QMenuBar::item::selected { background-color: red; }
    <hints>
     <hint type="sourcelabel">
      <x>1599</x>
-     <y>881</y>
+     <y>876</y>
     </hint>
     <hint type="destinationlabel">
      <x>1320</x>
@@ -4504,8 +4505,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>setPrimarySelectionRot(Vec3f)</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>1756</x>
-     <y>1324</y>
+     <x>1761</x>
+     <y>1319</y>
     </hint>
     <hint type="destinationlabel">
      <x>694</x>
@@ -4524,8 +4525,8 @@ QMenuBar::item::selected { background-color: red; }
      <y>253</y>
     </hint>
     <hint type="destinationlabel">
-     <x>1756</x>
-     <y>1218</y>
+     <x>1761</x>
+     <y>1213</y>
     </hint>
    </hints>
   </connection>
@@ -4536,8 +4537,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>disableElementObject()</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>1747</x>
-     <y>803</y>
+     <x>1752</x>
+     <y>798</y>
     </hint>
     <hint type="destinationlabel">
      <x>86</x>
@@ -4553,7 +4554,7 @@ QMenuBar::item::selected { background-color: red; }
    <hints>
     <hint type="sourcelabel">
      <x>1599</x>
-     <y>881</y>
+     <y>876</y>
     </hint>
     <hint type="destinationlabel">
      <x>801</x>
@@ -4569,7 +4570,7 @@ QMenuBar::item::selected { background-color: red; }
    <hints>
     <hint type="sourcelabel">
      <x>1599</x>
-     <y>1089</y>
+     <y>1084</y>
     </hint>
     <hint type="destinationlabel">
      <x>1206</x>
@@ -4584,12 +4585,12 @@ QMenuBar::item::selected { background-color: red; }
    <slot>setVisible(bool)</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>23</x>
-     <y>245</y>
+     <x>22</x>
+     <y>240</y>
     </hint>
     <hint type="destinationlabel">
-     <x>1756</x>
-     <y>1113</y>
+     <x>1761</x>
+     <y>1108</y>
     </hint>
    </hints>
   </connection>
@@ -4604,8 +4605,8 @@ QMenuBar::item::selected { background-color: red; }
      <y>538</y>
     </hint>
     <hint type="destinationlabel">
-     <x>1756</x>
-     <y>1218</y>
+     <x>1761</x>
+     <y>1213</y>
     </hint>
    </hints>
   </connection>
@@ -4616,8 +4617,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>setActionTranslateEdge()</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>1756</x>
-     <y>1002</y>
+     <x>1761</x>
+     <y>997</y>
     </hint>
     <hint type="destinationlabel">
      <x>718</x>
@@ -4633,7 +4634,7 @@ QMenuBar::item::selected { background-color: red; }
    <hints>
     <hint type="sourcelabel">
      <x>1599</x>
-     <y>986</y>
+     <y>981</y>
     </hint>
     <hint type="destinationlabel">
      <x>1334</x>
@@ -4652,8 +4653,8 @@ QMenuBar::item::selected { background-color: red; }
      <y>53</y>
     </hint>
     <hint type="destinationlabel">
-     <x>1756</x>
-     <y>893</y>
+     <x>1761</x>
+     <y>888</y>
     </hint>
    </hints>
   </connection>
@@ -4664,8 +4665,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>loadPyramid()</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>1622</x>
-     <y>717</y>
+     <x>1633</x>
+     <y>712</y>
     </hint>
     <hint type="destinationlabel">
      <x>719</x>
@@ -4681,7 +4682,7 @@ QMenuBar::item::selected { background-color: red; }
    <hints>
     <hint type="sourcelabel">
      <x>1599</x>
-     <y>881</y>
+     <y>876</y>
     </hint>
     <hint type="destinationlabel">
      <x>1334</x>
@@ -4696,8 +4697,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>setActionDissolve()</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>1747</x>
-     <y>769</y>
+     <x>1752</x>
+     <y>764</y>
     </hint>
     <hint type="destinationlabel">
      <x>1425</x>
@@ -4729,7 +4730,7 @@ QMenuBar::item::selected { background-color: red; }
    <hints>
     <hint type="sourcelabel">
      <x>1599</x>
-     <y>1089</y>
+     <y>1084</y>
     </hint>
     <hint type="destinationlabel">
      <x>88</x>
@@ -4744,8 +4745,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>flipSelection()</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>1638</x>
-     <y>783</y>
+     <x>1649</x>
+     <y>778</y>
     </hint>
     <hint type="destinationlabel">
      <x>674</x>
@@ -4760,8 +4761,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>setAdditiveSelection()</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>1756</x>
-     <y>887</y>
+     <x>1761</x>
+     <y>882</y>
     </hint>
     <hint type="destinationlabel">
      <x>801</x>
@@ -4777,7 +4778,7 @@ QMenuBar::item::selected { background-color: red; }
    <hints>
     <hint type="sourcelabel">
      <x>1599</x>
-     <y>986</y>
+     <y>981</y>
     </hint>
     <hint type="destinationlabel">
      <x>1310</x>
@@ -4796,8 +4797,8 @@ QMenuBar::item::selected { background-color: red; }
      <y>523</y>
     </hint>
     <hint type="destinationlabel">
-     <x>1756</x>
-     <y>1324</y>
+     <x>1761</x>
+     <y>1319</y>
     </hint>
    </hints>
   </connection>
@@ -4812,8 +4813,8 @@ QMenuBar::item::selected { background-color: red; }
      <y>504</y>
     </hint>
     <hint type="destinationlabel">
-     <x>1756</x>
-     <y>1271</y>
+     <x>1761</x>
+     <y>1266</y>
     </hint>
    </hints>
   </connection>
@@ -4824,8 +4825,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>setActionTranslateOut()</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>1619</x>
-     <y>1002</y>
+     <x>1627</x>
+     <y>997</y>
     </hint>
     <hint type="destinationlabel">
      <x>716</x>
@@ -4841,7 +4842,7 @@ QMenuBar::item::selected { background-color: red; }
    <hints>
     <hint type="sourcelabel">
      <x>1599</x>
-     <y>1089</y>
+     <y>1084</y>
     </hint>
     <hint type="destinationlabel">
      <x>1331</x>
@@ -4860,8 +4861,8 @@ QMenuBar::item::selected { background-color: red; }
      <y>425</y>
     </hint>
     <hint type="destinationlabel">
-     <x>1756</x>
-     <y>1271</y>
+     <x>1761</x>
+     <y>1266</y>
     </hint>
    </hints>
   </connection>
@@ -4872,8 +4873,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>setSingleSelection()</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>1619</x>
-     <y>887</y>
+     <x>1627</x>
+     <y>882</y>
     </hint>
     <hint type="destinationlabel">
      <x>801</x>
@@ -4892,8 +4893,8 @@ QMenuBar::item::selected { background-color: red; }
      <y>498</y>
     </hint>
     <hint type="destinationlabel">
-     <x>1756</x>
-     <y>1324</y>
+     <x>1761</x>
+     <y>1319</y>
     </hint>
    </hints>
   </connection>
@@ -4904,8 +4905,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>subdivideSelection()</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>1638</x>
-     <y>715</y>
+     <x>1649</x>
+     <y>710</y>
     </hint>
     <hint type="destinationlabel">
      <x>724</x>
@@ -4920,12 +4921,12 @@ QMenuBar::item::selected { background-color: red; }
    <slot>setVisible(bool)</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>43</x>
-     <y>698</y>
+     <x>42</x>
+     <y>688</y>
     </hint>
     <hint type="destinationlabel">
-     <x>1756</x>
-     <y>812</y>
+     <x>1761</x>
+     <y>807</y>
     </hint>
    </hints>
   </connection>
@@ -4936,8 +4937,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>setActionTranslateAxis()</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>1756</x>
-     <y>968</y>
+     <x>1761</x>
+     <y>963</y>
     </hint>
     <hint type="destinationlabel">
      <x>722</x>
@@ -4952,8 +4953,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>setGlobalScaleMode()</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>1619</x>
-     <y>1095</y>
+     <x>1627</x>
+     <y>1090</y>
     </hint>
     <hint type="destinationlabel">
      <x>1104</x>
@@ -4972,8 +4973,8 @@ QMenuBar::item::selected { background-color: red; }
      <y>505</y>
     </hint>
     <hint type="destinationlabel">
-     <x>1756</x>
-     <y>1324</y>
+     <x>1761</x>
+     <y>1319</y>
     </hint>
    </hints>
   </connection>
@@ -4984,8 +4985,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>setPrimarySelectionPos(Vec3f)</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>1756</x>
-     <y>1218</y>
+     <x>1761</x>
+     <y>1213</y>
     </hint>
     <hint type="destinationlabel">
      <x>708</x>
@@ -5004,8 +5005,8 @@ QMenuBar::item::selected { background-color: red; }
      <y>459</y>
     </hint>
     <hint type="destinationlabel">
-     <x>1756</x>
-     <y>1271</y>
+     <x>1761</x>
+     <y>1266</y>
     </hint>
    </hints>
   </connection>
@@ -5017,7 +5018,7 @@ QMenuBar::item::selected { background-color: red; }
    <hints>
     <hint type="sourcelabel">
      <x>1599</x>
-     <y>673</y>
+     <y>668</y>
     </hint>
     <hint type="destinationlabel">
      <x>738</x>
@@ -5032,8 +5033,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>loadIcoSphere()</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>1552</x>
-     <y>787</y>
+     <x>1563</x>
+     <y>782</y>
     </hint>
     <hint type="destinationlabel">
      <x>676</x>
@@ -5049,7 +5050,7 @@ QMenuBar::item::selected { background-color: red; }
    <hints>
     <hint type="sourcelabel">
      <x>1712</x>
-     <y>831</y>
+     <y>826</y>
     </hint>
     <hint type="destinationlabel">
      <x>1322</x>
@@ -5069,7 +5070,7 @@ QMenuBar::item::selected { background-color: red; }
     </hint>
     <hint type="destinationlabel">
      <x>1712</x>
-     <y>831</y>
+     <y>826</y>
     </hint>
    </hints>
   </connection>
@@ -5080,8 +5081,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>setPivotVisibility(bool)</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>1619</x>
-     <y>1150</y>
+     <x>1627</x>
+     <y>1145</y>
     </hint>
     <hint type="destinationlabel">
      <x>1428</x>
@@ -5096,8 +5097,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>setPivotScale(double)</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>1747</x>
-     <y>1150</y>
+     <x>1752</x>
+     <y>1145</y>
     </hint>
     <hint type="destinationlabel">
      <x>1365</x>
@@ -5214,6 +5215,22 @@ QMenuBar::item::selected { background-color: red; }
     <hint type="destinationlabel">
      <x>888</x>
      <y>622</y>
+    </hint>
+   </hints>
+  </connection>
+  <connection>
+   <sender>cameraToolButton</sender>
+   <signal>released()</signal>
+   <receiver>viewport</receiver>
+   <slot>setActionCamera()</slot>
+   <hints>
+    <hint type="sourcelabel">
+     <x>27</x>
+     <y>105</y>
+    </hint>
+    <hint type="destinationlabel">
+     <x>770</x>
+     <y>633</y>
     </hint>
    </hints>
   </connection>

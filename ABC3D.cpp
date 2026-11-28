@@ -1041,7 +1041,7 @@ void ABC3D::keyPressEvent(QKeyEvent* event) {
     // Translate
     case Qt::Key_T:
         event->accept();
-        ui.axisModeTranslationButton->setChecked(true);
+        ui.viewport->setActionTranslateAxis();
         ui.bottomRightPanels->setCurrentIndex(0);
         ui.translateToolButton->setChecked(true);
         break;
@@ -1055,6 +1055,7 @@ void ABC3D::keyPressEvent(QKeyEvent* event) {
     // Shape
     case Qt::Key_Q:
         event->accept();
+        ui.viewport->setActionSelect();
         ui.bottomRightPanels->setCurrentIndex(1);
         ui.shapeToolButton->setChecked(true);
         break;
@@ -1069,6 +1070,7 @@ void ABC3D::keyPressEvent(QKeyEvent* event) {
     case Qt::Key_Z:
         if (ctrl) { break; } // Ctrl+Z is Undo (handled by the Edit menu action)
         event->accept();
+        ui.viewport->setActionTranslateAxis();
         ui.bottomRightPanels->setCurrentIndex(2);
         ui.subdivideToolButton->setChecked(true);
         break;
