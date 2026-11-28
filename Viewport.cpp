@@ -425,6 +425,11 @@ void Viewport::mouseReleaseEvent(QMouseEvent* event) {
 #endif
 
 	if (actionParams.action == EXTRUDE && actionParams.stage == 1) {
+		if (!beveler || actionParams.mesh >= scene.MeshCount()) {
+			actionParams.stage = 0;
+			closeMouseStep();
+			return;
+		}
 		actionParams.elements.clear();
 
 		Element elementType = selectionManager.getActiveElement();
@@ -433,7 +438,7 @@ void Viewport::mouseReleaseEvent(QMouseEvent* event) {
 		if (elementType == EDGE) { beveler->ExtrudeBeveledEdges(actionParams.elements); }
 		else { beveler->ExtrudeBeveledVertices(actionParams.elements); }
 		
-		uint mesh = selectionManager.getSelectedItems()[0].meshId;
+		uint mesh = actionParams.mesh;
 		selectionManager.clearSelection();
 		emit selectionChanged(-1);
 
@@ -1371,11 +1376,19 @@ bool Viewport::translateEdgeDrag() {
 }
 
 void Viewport::setupBevelDrag() {
-	if (beveler) { delete beveler; }
+	delete beveler;
+	beveler = nullptr;
 
-	uint meshId = selectionManager.getSelectedItems()[0].meshId;
-	if (meshId >= scene.MeshCount()) { return; }
+	uint meshId = MAX_UINT;
+	for (const SelectionItem& item : selectionManager.getSelectedItems()) {
+		if (!item.isReferenceImage() && item.meshId < scene.MeshCount()) {
+			meshId = item.meshId;
+			break;
+		}
+	}
+	if (meshId == MAX_UINT) { return; }
 
+	actionParams.mesh = meshId;
 	beveler = new HalfEdgeMeshBeveler(*scene[meshId]);
 
 	Element element = selectionManager.getActiveElement();
@@ -1522,11 +1535,11 @@ bool Viewport::extrudeDrag() {
 	if (selectionManager.getSelectedItems().empty()) { return false; }
 
 	if (selectionManager.getActiveElement() != FACE) { 
-		if (mouseAction.firstMoveEvent) {
-			//initActionDirsToSelectedNormals(); // fine as long as edges aren't duplicated
+		const bool beveled = bevelDrag();
+		if (mouseAction.firstMoveEvent && beveled) {
 			actionParams.stage = 1;
 		}
-		return bevelDrag(); 
+		return beveled;
 	}
 
 	// Compute normals if this is the first move event
