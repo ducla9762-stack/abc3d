@@ -30,10 +30,10 @@ Viewport::Viewport(QWidget *parent)
 	elementButtons[2] = new QPushButton(QIcon("assets/icons/face.svg"), "", this);
 	elementButtons[3] = new QPushButton(QIcon("assets/icons/object.svg"), "", this);
 
-	elementButtons[0]->setToolTip("<b> Vertex Selection </b> <br> '1' Key shortcut");
-	elementButtons[1]->setToolTip("<b> Edge Selection </b> <br> '2' Key shortcut");
-	elementButtons[2]->setToolTip("<b> Face Selection </b> <br> '3' Key shortcut");
-	elementButtons[3]->setToolTip("<b> Object Selection </b> <br> '4' Key shortcut");
+	elementButtons[0]->setToolTip("<b> Vertex Selection </b> <br> '1' Key Shortcut");
+	elementButtons[1]->setToolTip("<b> Edge Selection </b> <br> '2' Key Shortcut");
+	elementButtons[2]->setToolTip("<b> Face Selection </b> <br> '3' Key Shortcut");
+	elementButtons[3]->setToolTip("<b> Object Selection </b> <br> '4' Key Shortcut");
 
 	QObject::connect(elementButtons[0], &QPushButton::released, this, &Viewport::setElementVertex);
 	QObject::connect(elementButtons[1], &QPushButton::released, this, &Viewport::setElementEdge);

@@ -505,59 +505,6 @@ QPushButton { background-color: #646464; }
          </widget>
         </item>
         <item>
-         <widget class="QPushButton" name="extrudeToolButton">
-          <property name="minimumSize">
-           <size>
-            <width>46</width>
-            <height>46</height>
-           </size>
-          </property>
-          <property name="maximumSize">
-           <size>
-            <width>46</width>
-            <height>46</height>
-           </size>
-          </property>
-          <property name="sizeIncrement">
-           <size>
-            <width>32</width>
-            <height>0</height>
-           </size>
-          </property>
-          <property name="contextMenuPolicy">
-           <enum>Qt::ContextMenuPolicy::CustomContextMenu</enum>
-          </property>
-          <property name="toolTip">
-           <string extracomment="Extrude Tool">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Extrude Tool&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Extends a shape, edge, or face&lt;/p&gt;&lt;p&gt;'E' Key Shortcut&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
-          </property>
-          <property name="styleSheet">
-           <string notr="true">
-												QPushButton:checked { background-color: red; }
-												QPushButton { background-color: #646464; }
-											</string>
-          </property>
-          <property name="text">
-           <string/>
-          </property>
-          <property name="icon">
-           <iconset>
-            <normaloff>assets/icons/extrude_tool.svg</normaloff>assets/icons/extrude_tool.svg</iconset>
-          </property>
-          <property name="iconSize">
-           <size>
-            <width>46</width>
-            <height>46</height>
-           </size>
-          </property>
-          <property name="checkable">
-           <bool>true</bool>
-          </property>
-          <property name="autoExclusive">
-           <bool>true</bool>
-          </property>
-         </widget>
-        </item>
-        <item>
          <widget class="QPushButton" name="subdivideToolButton">
           <property name="minimumSize">
            <size>
@@ -657,6 +604,59 @@ QPushButton { background-color: #646464; }
           <property name="icon">
            <iconset>
             <normaloff>assets/icons/bevel_tool.svg</normaloff>assets/icons/bevel_tool.svg</iconset>
+          </property>
+          <property name="iconSize">
+           <size>
+            <width>46</width>
+            <height>46</height>
+           </size>
+          </property>
+          <property name="checkable">
+           <bool>true</bool>
+          </property>
+          <property name="autoExclusive">
+           <bool>true</bool>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QPushButton" name="extrudeToolButton">
+          <property name="minimumSize">
+           <size>
+            <width>46</width>
+            <height>46</height>
+           </size>
+          </property>
+          <property name="maximumSize">
+           <size>
+            <width>46</width>
+            <height>46</height>
+           </size>
+          </property>
+          <property name="sizeIncrement">
+           <size>
+            <width>32</width>
+            <height>0</height>
+           </size>
+          </property>
+          <property name="contextMenuPolicy">
+           <enum>Qt::ContextMenuPolicy::CustomContextMenu</enum>
+          </property>
+          <property name="toolTip">
+           <string extracomment="Extrude Tool">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Extrude Tool&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Extends a shape, edge, or face&lt;/p&gt;&lt;p&gt;'E' Key Shortcut&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+          </property>
+          <property name="styleSheet">
+           <string notr="true">
+												QPushButton:checked { background-color: red; }
+												QPushButton { background-color: #646464; }
+											</string>
+          </property>
+          <property name="text">
+           <string/>
+          </property>
+          <property name="icon">
+           <iconset>
+            <normaloff>assets/icons/extrude_tool.svg</normaloff>assets/icons/extrude_tool.svg</iconset>
           </property>
           <property name="iconSize">
            <size>
@@ -923,7 +923,6 @@ QPushButton { background-color: #646464; }
        </layout>
        <zorder>selectToolButton</zorder>
        <zorder>scaleToolButton</zorder>
-       <zorder>extrudeToolButton</zorder>
        <zorder>rotateToolButton</zorder>
        <zorder>shapeToolButton</zorder>
        <zorder>subdivideToolButton</zorder>
@@ -936,6 +935,7 @@ QPushButton { background-color: #646464; }
        <zorder>mergeToolButton</zorder>
        <zorder>insetToolButton</zorder>
        <zorder>roofExtrudeToolButton</zorder>
+       <zorder>extrudeToolButton</zorder>
       </widget>
      </widget>
     </item>
@@ -3390,9 +3390,6 @@ QMenuBar::item::selected { background-color: red; }
   <action name="actionExit">
    <property name="text">
     <string>Exit</string>
-   </property>
-   <property name="shortcut">
-    <string>Esc</string>
    </property>
   </action>
   <action name="actionModel">

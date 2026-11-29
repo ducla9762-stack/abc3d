@@ -32,6 +32,10 @@ ABC3D::ABC3D(QWidget *parent)
     ui.helpBrowser->document()->setDocumentMargin(10);
     ui.helpBrowser->setOpenLinks(false);
     ui.helpBrowser->setOpenExternalLinks(false);
+    ui.helpBrowser->setUndoRedoEnabled(false);
+    ui.helpBrowser->setStyleSheet("");
+    ui.helpBrowser->viewport()->setStyleSheet("");
+    ui.helpBrowser->viewport()->setAutoFillBackground(true);
     connect(ui.helpBrowser, &QTextBrowser::anchorClicked, this, [this](const QUrl url) {
         QUrl tempUrl = QUrl(url.fileName());
         if (tempUrl == QUrl("ABC3D.me")) {
@@ -39,6 +43,7 @@ ABC3D::ABC3D(QWidget *parent)
         }
         else {
             ui.helpBrowser->setSource(url);
+            ui.helpBrowser->document()->size();
         }
     });
     QObject::connect(ui.helpTree, &QTreeView::pressed, this, &ABC3D::helpRowClicked);
@@ -57,6 +62,11 @@ ABC3D::ABC3D(QWidget *parent)
     ui.tutorialStack->setCurrentIndex(1);
     ui.tutorialBrowser->setReadOnly(true);
     ui.tutorialBrowser->document()->setDocumentMargin(10);
+    ui.tutorialBrowser->setUndoRedoEnabled(false);
+    ui.tutorialBrowser->setStyleSheet("");
+    ui.tutorialBrowser->viewport()->setStyleSheet("");
+    ui.tutorialBrowser->viewport()->setAutoFillBackground(true);
+
     QObject::connect(ui.tutorialTree, &QTreeView::pressed, this, &ABC3D::tutorialRowClicked);
 
     QObject::connect(
@@ -330,6 +340,7 @@ ABC3D::ABC3D(QWidget *parent)
         QString filePath = QFileDialog::getOpenFileName(this, tr("Import Tutorial"), "assets/tutorials", tr("Text Files(*.txt * .html * .markdown * .md"));
         if (filePath.isEmpty()) { return; }
         ui.tutorialBrowser->setSource(QUrl::fromLocalFile(filePath));
+        ui.tutorialBrowser->document()->size();
 
         // Copies the imported file and adds it to the list in the tutorials panel
         QFileInfo fileInfo(filePath);
@@ -922,14 +933,16 @@ void ABC3D::keyPressEvent(QKeyEvent* event) {
             }
             break;
         }
-        if (ui.viewport->loopCutActive()) {
+        else if (ui.viewport->loopCutActive()) {
             ui.viewport->setActionSelect();
             ui.bottomRightPanels->setCurrentIndex(0);
             ui.selectToolButton->setChecked(true);
             break;
         }
-        this->close();
-        break;
+        else {
+            this->close();
+            break;
+        }
     // Enter - Confirms the knife cut
     case Qt::Key_Return:
     case Qt::Key_Enter:
@@ -954,8 +967,8 @@ void ABC3D::keyPressEvent(QKeyEvent* event) {
         break;
     // Knife cut through
     case Qt::Key_X:
-        event->accept();
         if (ui.viewport->knifeActive()) {
+            event->accept();
             ui.viewport->toggleKnifeCutThrough();
         }
         break;
@@ -1121,12 +1134,14 @@ void ABC3D::tutorialRowClicked(const QModelIndex& index) {
     ui.tutorialStack->setCurrentIndex(0);
     QString file = tutorialFileModel->filePath(index);
     ui.tutorialBrowser->setSource(QUrl::fromLocalFile(file));
+    ui.tutorialBrowser->document()->size();
 }
 
 void ABC3D::helpRowClicked(const QModelIndex& index) {
     ui.helpStack->setCurrentIndex(0);
     QString file = helpFileModel->filePath(index);
     ui.helpBrowser->setSource(QUrl::fromLocalFile(file));
+    ui.helpBrowser->document()->size();
 }
 
 void ABC3D::meshCountChanged(uint meshCount) {
