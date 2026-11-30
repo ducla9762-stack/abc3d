@@ -13,6 +13,8 @@
   <PropertyGroup Label="Globals">
     <ProjectGuid>{5CB79A86-49D8-4C68-82B1-EF012BD7ACC7}</ProjectGuid>
     <Keyword>QtVS_v304</Keyword>
+    <!-- CMake restores the pinned CGAL dependency tree; ignore per-user vcpkg integration. -->
+    <VcpkgEnabled>false</VcpkgEnabled>
     <WindowsTargetPlatformVersion Condition="'$(Configuration)|$(Platform)' == 'Debug|x64'">10.0</WindowsTargetPlatformVersion>
     <WindowsTargetPlatformVersion Condition="'$(Configuration)|$(Platform)' == 'Release|x64'">10.0</WindowsTargetPlatformVersion>
     <QtMsBuild Condition="'$(QtMsBuild)'=='' OR !Exists('$(QtMsBuild)\qt.targets')">$(MSBuildProjectDirectory)\QtMsBuild</QtMsBuild>
@@ -61,6 +63,7 @@
     <Import Project="QtGamepadLegacy.props" />
   </ImportGroup>
   <PropertyGroup Label="UserMacros" />
+  <Import Project="CGAL.props" />
   <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Debug|x64'">
     <IncludePath>$(ProjectDir)\external\GL\include;$(ProjectDir)\external\cyCodeBase;$(IncludePath)</IncludePath>
     <LibraryPath>$(ProjectDir)\external\GL\lib;$(LibraryPath)</LibraryPath>
