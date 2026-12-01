@@ -6,6 +6,7 @@
 #define CGAL_AVAILABLE
 
 #include <memory>
+#include <string>
 
 #include <CGAL/point_2.h>
 #include <CGAL/straight_skeleton_2.h>
@@ -48,6 +49,30 @@ public:
 	}
 	const Vec3f& GetFirst() { return first; }
 };
+
+inline bool CheckValidity(const CGAL::Surface_mesh<Vec3_CGAL>& mesh, std::string& errMsg) {
+	if (!CGAL::is_valid_polygon_mesh(mesh)) {
+		errMsg = "Mesh is not valid";
+		return false;
+	}
+
+	if (CGAL::Polygon_mesh_processing::does_self_intersect(mesh)) {
+		errMsg = "Mesh has self intersections";
+		return false;
+	}
+
+	if (!CGAL::is_closed(mesh)) {
+		errMsg = "Mesh is not closed";
+		return false;
+	}
+
+	if (!CGAL::Polygon_mesh_processing::does_bound_a_volume(mesh)) {
+		errMsg = "Mesh does not bound a volume";
+		return false;
+	}
+
+	return true;
+}
 
 #endif
 #endif

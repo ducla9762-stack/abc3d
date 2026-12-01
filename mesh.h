@@ -1078,25 +1078,31 @@ public:
 		}
 	}
 
-	void Merge(const HalfEdgeMesh& other, HalfEdgeMesh& out) {
+	bool Merge(const HalfEdgeMesh& other, HalfEdgeMesh& out, std::string& errMsg) {
 		std::shared_ptr<CGAL::Surface_mesh<Vec3_CGAL>> mesh1 = ToCGALMesh();
+		if (!CheckValidity(*mesh1, errMsg)) { return false; }
 		std::shared_ptr<CGAL::Surface_mesh<Vec3_CGAL>> mesh2 = other.ToCGALMesh();
+		if (!CheckValidity(*mesh2, errMsg)) { return false; }
 		CGAL::Surface_mesh<Vec3_CGAL> outCGAL;
 		CGAL::Polygon_mesh_processing::corefine_and_compute_union(*mesh1, *mesh2, outCGAL);
 		out.FromCGALMesh(outCGAL);
 	}
 
-	void Subtract(const HalfEdgeMesh& other, HalfEdgeMesh& out) {
+	bool Subtract(const HalfEdgeMesh& other, HalfEdgeMesh& out, std::string& errMsg) {
 		std::shared_ptr<CGAL::Surface_mesh<Vec3_CGAL>> mesh1 = ToCGALMesh();
+		if (!CheckValidity(*mesh1, errMsg)) { return false; }
 		std::shared_ptr<CGAL::Surface_mesh<Vec3_CGAL>> mesh2 = other.ToCGALMesh();
+		if (!CheckValidity(*mesh2, errMsg)) { return false; }
 		CGAL::Surface_mesh<Vec3_CGAL> outCGAL;
 		CGAL::Polygon_mesh_processing::corefine_and_compute_difference(*mesh1, *mesh2, outCGAL);
 		out.FromCGALMesh(outCGAL);
 	}
 
-	void Intersection(const HalfEdgeMesh& other, HalfEdgeMesh& out) {
+	bool Intersection(const HalfEdgeMesh& other, HalfEdgeMesh& out, std::string& errMsg) {
 		std::shared_ptr<CGAL::Surface_mesh<Vec3_CGAL>> mesh1 = ToCGALMesh();
+		if (!CheckValidity(*mesh1, errMsg)) { return false; }
 		std::shared_ptr<CGAL::Surface_mesh<Vec3_CGAL>> mesh2 = other.ToCGALMesh();
+		if (!CheckValidity(*mesh2, errMsg)) { return false; }
 		CGAL::Surface_mesh<Vec3_CGAL> outCGAL;
 		CGAL::Polygon_mesh_processing::corefine_and_compute_intersection(*mesh1, *mesh2, outCGAL);
 		out.FromCGALMesh(outCGAL);
