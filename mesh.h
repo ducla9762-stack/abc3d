@@ -157,7 +157,7 @@ private:
 		Vec3f max;
 		AABB(const Vec3f& min, const Vec3f& max) : min(min), max(max) {}
 		AABB(const Vec3f& val) : min(val), max(val) {}
-		AABB() : min(std::numeric_limits<float>::infinity()), max(0.0f) {}
+		AABB() : min(std::numeric_limits<float>::infinity()), max(-std::numeric_limits<float>::infinity()) {}
 	};
 
 	struct VertexAdjacentInfo {
