@@ -2162,8 +2162,8 @@ QTabBar {border: 0px; }</string>
                <rect>
                 <x>0</x>
                 <y>0</y>
-                <width>152</width>
-                <height>222</height>
+                <width>280</width>
+                <height>600</height>
                </rect>
               </property>
               <layout class="QGridLayout" name="gridLayout">
@@ -2289,7 +2289,7 @@ QTabBar {border: 0px; }</string>
                   </size>
                  </property>
                  <property name="toolTip">
-                  <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; color:#ffffff;&quot;&gt;Creates a UV sphere using the resolution slider that pops up on click&lt;br/&gt;Minimum resolution is 3&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+                  <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; color:#ffffff;&quot;&gt;Creates a UV sphere using the resolution slider that pops up on click&lt;br/&gt;Minimum latitude is 2 and longitude is 3&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
                  </property>
                  <property name="styleSheet">
                   <string notr="true">QPushButton:checked { background-color: red; }</string>

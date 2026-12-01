@@ -6,33 +6,41 @@
 
     <h1>Creating More New Shapes</h1>
     <p>
-        Say there's another shape you want to use that ABC3D doesn't already have. <br />
+        Say there are some different shapes you want to use that ABC3D doesn't already have. <br /> <br />
         You could import one, sure, or you could make it for yourself! Much more fun that way.
     </p>
     <h3>Hemisphere</h3>
     <p>
         To make a hemisphere we'll start with a UV sphere. I'll use the base latitude and longitude of 10 <br />
-        <img src="assets\tutorials\tutorial images\Creating Shapes\Hemisphere1.png" alt="Basic UV Sphere" width="192" height="108"> <br />
+        <img src="assets\tutorials\tutorial images\Creating Shapes\Hemisphere1.png" alt="Basic UV Sphere" width="192" height="108"> <br /> <br />
         Start merging all the vertices above the horizontal halfway point downward. Do this until you get it totally flat. <br />
         <img src="assets\tutorials\tutorial images\Creating Shapes\Hemisphere2.png" alt="Starting Hemisphere" width="192" height="108">
         <img src="assets\tutorials\tutorial images\Creating Shapes\Hemisphere3.png" alt="Merging Vertices" width="192" height="108">
         <img src="assets\tutorials\tutorial images\Creating Shapes\Hemisphere4.png" alt="Further Merged Vertices" width="192" height="108">
-        <img src="assets\tutorials\tutorial images\Creating Shapes\Hemisphere5.png" alt="Finished Hemisphere" width="192" height="108"> <br />
+        <img src="assets\tutorials\tutorial images\Creating Shapes\Hemisphere5.png" alt="Finished Hemisphere" width="192" height="108"> <br /> <br />
         You can either flip the southern hemisphere, or do the reverse and merge upward, for a northern hemisphere.
     </p>
     <h3>Hexagonal Prism</h3>
     <p>
-        Mess with UV Sphere lat and long
+        This one follows the same pattern as the Pentagonal Prism, but with a latitude of 2 and longitude of 6. <br /> <br />
+        <img src="assets\tutorials\tutorial images\Creating Shapes\Hexagon1.png" alt="UV Sphere" width="192" height="108"> <br /> <br />
+        First, I flattened the shape by moving the top and bottom vertices inward. <br /> <br />
+        If it's at the origin, you just type 0.04 for the Y position on both vertices. Otherwise, look at the middle horizontal vertices <br />
+        <img src="assets\tutorials\tutorial images\Creating Shapes\Hexagon2.png" alt="Flattened Pentagonal Prism" width="192" height="108"> <br /> <br />
+        Once it's flattened, select the faces (easiest way to do that is select the entire object, then move to face select and they'll all be selected) <br /> <br />
+        After selecting all the faces, you can simply extrude them all <br />
+        <img src="assets\tutorials\tutorial images\Creating Shapes\Hexagon3.png" alt="Extruded Faces" width="192" height="108"> <br /> <br />
+        After that, I dissolved the new edges ('M') on the sides to create the proper number of faces. <br />
+        <img src="assets\tutorials\tutorial images\Creating Shapes\Hexagon4.png" alt="Finished Pentagonal Prism" width="192" height="108"> <br />
     </p>
     <h3>Octahedron</h3>
     <p>
-        This is a pretty easy one. Starting with a pyramid, all you need to do is duplicate it and rotate it 180 degrees. <br />
-        <img src="assets\tutorials\tutorial images\Creating Shapes\Octahedron1.png" alt="Basic Pyramid" width="192" height="108">
-        <img src="assets\tutorials\tutorial images\Creating Shapes\Octahedron2.png" alt="Finished Octahedron" width="192" height="108">
+        This is a pretty easy one. You can simply set the latitude and longitude of a UV Sphere to be 2 and 4 respectively <br />
+        <img src="assets\tutorials\tutorial images\Creating Shapes\Octahedron.png" alt="Finished Octahedron" width="192" height="108">
     </p>
 
     <p>
-        Want to start combining these shapes? Let's start working with more of them: <a href="8 - Building a House.html" style="color: #0086ff;">Building a House</a>
+        For the final tutorial, we'll put together a bunch of what you've learned: <a href="8 - Building a House.html" style="color: #0086ff;">Building a House</a>
     </p>
 
 </body>
