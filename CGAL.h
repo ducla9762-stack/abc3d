@@ -1,4 +1,8 @@
-#if __has_include(<CGAL/straight_skeleton_2.h>)
+#if defined(ABC3D_REQUIRE_CGAL) && !__has_include(<CGAL/Straight_skeleton_2.h>)
+#error CGAL is required for this build. Configure the CMake project to install its dependencies.
+#endif
+
+#if __has_include(<CGAL/Straight_skeleton_2.h>)
 
 #ifndef _ABC3D_CGAL_FEATURES_H_
 #define _ABC3D_CGAL_FEATURES_H_
@@ -8,8 +12,9 @@
 #include <memory>
 #include <string>
 
-#include <CGAL/point_2.h>
-#include <CGAL/straight_skeleton_2.h>
+#include <CGAL/Exact_predicates_inexact_constructions_kernel.h>
+#include <CGAL/Point_2.h>
+#include <CGAL/Straight_skeleton_2.h>
 #include <CGAL/create_straight_skeleton_2.h>
 #include <CGAL/create_offset_polygons_2.h>
 #include <CGAL/surface_mesh.h>

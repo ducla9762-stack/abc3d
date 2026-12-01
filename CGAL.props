@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <ABC3DCgalRoot>$(MSBuildThisFileDirectory)out\dependencies\vcpkg_installed\x64-windows</ABC3DCgalRoot>
+    <ABC3DCgalConfigDir Condition="'$(Configuration)' == 'Debug'">debug\</ABC3DCgalConfigDir>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <LanguageStandard>stdcpp17</LanguageStandard>
+      <AdditionalIncludeDirectories>$(ABC3DCgalRoot)\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>ABC3D_REQUIRE_CGAL;CGAL_NO_AUTOLINK;CGAL_USE_GMPXX=1;BOOST_ALL_NO_LIB;BOOST_ALL_DYN_LINK=1;NOMINMAX;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <FloatingPointModel>Strict</FloatingPointModel>
+      <ExternalWarningLevel>TurnOffAllWarnings</ExternalWarningLevel>
+      <AdditionalOptions>/bigobj /fp:except- /external:I&quot;$(ABC3DCgalRoot)\include&quot; %(AdditionalOptions)</AdditionalOptions>
+    </ClCompile>
+    <Link>
+      <AdditionalDependencies>$(ABC3DCgalRoot)\$(ABC3DCgalConfigDir)lib\*.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
+  <Target Name="PrepareCGAL" BeforeTargets="PrepareForBuild" Condition="'$(DesignTimeBuild)' != 'true'">
+    <Exec Command="powershell.exe -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildThisFileDirectory)tools\build-cgal.ps1&quot; -Configuration $(Configuration)" />
+  </Target>
+  <Target Name="DeployCGAL" AfterTargets="Build">
+    <ItemGroup>
+      <ABC3DCgalRuntime Include="$(ABC3DCgalRoot)\$(ABC3DCgalConfigDir)bin\*.dll" />
+    </ItemGroup>
+    <Copy SourceFiles="@(ABC3DCgalRuntime)" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
+  </Target>
+</Project>
