@@ -1873,6 +1873,89 @@ private slots:
 	void rightClickCenterOnBoundaryYNeg() { rightClickCenterOnBoundary(Y_NEG); }
 	void rightClickCenterOnBoundaryZ() { rightClickCenterOnBoundary(Z); }
 	void rightClickCenterOnBoundaryZNeg() { rightClickCenterOnBoundary(Z_NEG); }
+
+public slots:
+
+	void mergeSelection() {
+		if (selectionManager.getActiveElement() != OBJECT || selectionManager.meshCount() != 2) { return; }
+		uint ids[2] = { MAX_UINT, MAX_UINT };
+		for (const SelectionItem& item : selectionManager.getSelectedItems()) {
+			if (item.meshId >= scene.MeshCount()) { continue; }
+
+			if (ids[0] == MAX_UINT) { ids[0] = item.meshId; }
+			else { ids[1] = item.meshId; break; }
+		}
+		uint newMeshId = scene.MeshCount();
+		HalfEdgeMesh* newMesh = this->newMeshRecorded("Merge Output");
+
+		scene[ids[0]]->Merge(*scene[ids[1]], *newMesh);
+
+		selectionManager.clearSelection();
+		selectionManager.addSelection({ newMeshId, newMeshId });
+		emit meshCountChanged(scene.MeshCount());
+		emit selectionChanged(-1);
+		emit selectionChanged(newMeshId);
+
+		renderer.UpdateGeometry();
+		renderer.UpdateSelection(selectionManager);
+		renderer.UpdateTransforms();
+
+		update();
+	}
+
+	void subtractSelection() {
+		if (selectionManager.getActiveElement() != OBJECT || selectionManager.meshCount() != 2) { return; }
+		uint ids[2] = { MAX_UINT, MAX_UINT };
+		for (const SelectionItem& item : selectionManager.getSelectedItems()) {
+			if (item.meshId >= scene.MeshCount()) { continue; }
+
+			if (ids[0] == MAX_UINT) { ids[0] = item.meshId; }
+			else { ids[1] = item.meshId; break; }
+		}
+		uint newMeshId = scene.MeshCount();
+		HalfEdgeMesh* newMesh = this->newMeshRecorded("Subtraction Output");
+
+		scene[ids[0]]->Subtract(*scene[ids[1]], *newMesh);
+
+		selectionManager.clearSelection();
+		selectionManager.addSelection({ newMeshId, newMeshId });
+		emit meshCountChanged(scene.MeshCount());
+		emit selectionChanged(-1);
+		emit selectionChanged(newMeshId);
+
+		renderer.UpdateGeometry();
+		renderer.UpdateSelection(selectionManager);
+		renderer.UpdateTransforms();
+
+		update();
+	}
+
+	void intersectSelection() {
+		if (selectionManager.getActiveElement() != OBJECT || selectionManager.meshCount() != 2) { return; }
+		uint ids[2] = { MAX_UINT, MAX_UINT };
+		for (const SelectionItem& item : selectionManager.getSelectedItems()) {
+			if (item.meshId >= scene.MeshCount()) { continue; }
+
+			if (ids[0] == MAX_UINT) { ids[0] = item.meshId; }
+			else { ids[1] = item.meshId; break; }
+		}
+		uint newMeshId = scene.MeshCount();
+		HalfEdgeMesh* newMesh = this->newMeshRecorded("Intersection Output");
+
+		scene[ids[0]]->Intersection(*scene[ids[1]], *newMesh);
+
+		selectionManager.clearSelection();
+		selectionManager.addSelection({ newMeshId, newMeshId });
+		emit meshCountChanged(scene.MeshCount());
+		emit selectionChanged(-1);
+		emit selectionChanged(newMeshId);
+
+		renderer.UpdateGeometry();
+		renderer.UpdateSelection(selectionManager);
+		renderer.UpdateTransforms();
+
+		update();
+	}
 };
 
 class ViewportMenu : public QMenu {

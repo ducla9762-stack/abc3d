@@ -5,19 +5,32 @@
 
 #define CGAL_AVAILABLE
 
+#include <memory>
+
 #include <CGAL/point_2.h>
 #include <CGAL/straight_skeleton_2.h>
 #include <CGAL/create_straight_skeleton_2.h>
 #include <CGAL/create_offset_polygons_2.h>
+#include <CGAL/surface_mesh.h>
+#include <CGAL/Polygon_mesh_processing/corefinement.h>
 
 #include "helper.h"
 
 typedef CGAL::Exact_predicates_inexact_constructions_kernel K;
 typedef CGAL::Straight_skeleton_2<K> StraightSkeleton;
 typedef CGAL::Point_2<K> Vec2_CGAL;
+typedef CGAL::Point_3<K> Vec3_CGAL;
 
 inline Vec2f ToCyVec(const Vec2_CGAL& v) {
 	return Vec2f(float(v.x()), float(v.y()));
+}
+
+inline Vec3f ToCyVec(const Vec3_CGAL& v) {
+	return Vec3f(float(v.x()), float(v.y()), float(v.z()));
+}
+
+inline Vec3_CGAL ToCGALVec(const Vec3f& v) {
+	return Vec3_CGAL(double(v.x), double(v.y), double(v.z));
 }
 
 class LoadPolygonFunc {
