@@ -691,12 +691,14 @@ public:
 
 	/// <param name="faceId">A face of the mesh.</param>
 	/// <param name="triangulation">Triangulation of the face.</param>
+	/// <remarks>Appends nothing for a deleted or out-of-range face.</remarks>
 	void GetTriangulation(uint faceId, std::vector<Vec3u>& triangulation) const;
 	/// <param name="faceId">A face of the mesh.</param>
 	/// <param name="triangleVertices">Vertices of the face's triangulation.</param>
 	/// <param name="triangleEdges">
 	/// Edges of the face's triangulation. An edge will be MAX_UINT if it does not exist in the mesh.
 	/// </param>
+	/// <remarks>Appends nothing for a deleted or out-of-range face.</remarks>
 	void GetTriangulation(uint faceId, std::vector<Vec3u>& triangleVertices, std::vector<Vec3u>& triangleEdges) const;
 	/// <param name="faceId">A face to permanently triangulate.</param>
 	void TriangulateFace(uint faceId);

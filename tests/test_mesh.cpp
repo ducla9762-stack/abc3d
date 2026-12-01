@@ -197,6 +197,36 @@ TEST(HalfEdgeMeshDissolve, RejectsBoundaryEdge) {
 	EXPECT_TRUE(IsValid(mesh));
 }
 
+TEST(HalfEdgeMeshDissolve, EveryCubeHalfEdgeKeepsValidFaceOwnership) {
+	const uint edgeCount = Cube().EdgeCount();
+	for (uint edge = 0; edge < edgeCount; ++edge) {
+		SCOPED_TRACE(edge);
+		HalfEdgeMesh mesh = Cube();
+		ASSERT_TRUE(mesh.DissolveEdge(edge));
+		EXPECT_TRUE(IsValid(mesh));
+	}
+}
+
+TEST(HalfEdgeMeshDissolve, DeletedFaceHasNoTriangulation) {
+	HalfEdgeMesh mesh = Cube();
+	const uint removedFace = mesh.GetEdge(mesh.GetEdge(0).twin).face;
+	ASSERT_TRUE(mesh.DissolveEdge(0));
+	ASSERT_TRUE(mesh.FaceIsNull(removedFace));
+
+	std::vector<Vec3u> vertices, edges;
+	mesh.GetTriangulation(1, vertices, edges);
+	ASSERT_EQ(vertices.size(), 2u);
+	ASSERT_EQ(edges.size(), 2u);
+	const auto originalVertices = vertices;
+	const auto originalEdges = edges;
+	for (uint face : { removedFace, mesh.FaceCount(), MAX_UINT }) {
+		mesh.GetTriangulation(face, vertices);
+		mesh.GetTriangulation(face, vertices, edges);
+		EXPECT_EQ(vertices, originalVertices);
+		EXPECT_EQ(edges, originalEdges);
+	}
+}
+
 TEST(HalfEdgeMeshDelete, RemovesFaceAndCreatesBoundary) {
 	HalfEdgeMesh mesh = Cube();
 

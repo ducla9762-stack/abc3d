@@ -817,6 +817,7 @@ bool HalfEdgeMesh::DissolveEdge(uint edgeId) {
 
 	const uint firstFace = edges[edgeId].face;
 	const uint secondFace = edges[twinId].face;
+	if (firstFace == secondFace) { return false; }
 	const uint edgeOrig = edges[edgeId].orig;
 	const uint twinOrig = edges[twinId].orig;
 	const uint edgeNext = edges[edgeId].next;
@@ -830,6 +831,13 @@ bool HalfEdgeMesh::DissolveEdge(uint edgeId) {
 	edges[twinPrev].next = edgeNext;
 	edges[edgePrev].next = twinNext;
 	edges[twinNext].prev = edgePrev;
+
+	// Every edge in the merged cycle must belong to the surviving face.
+	uint current = edgeNext;
+	do {
+		edges[current].face = firstFace;
+		current = edges[current].next;
+	} while (current != edgeNext);
 
 	if (faceEdges[firstFace] == edgeId) {
 		faceEdges[firstFace] = edgeNext;
@@ -1084,6 +1092,8 @@ void HalfEdgeMesh::ClipCorner(uint hEdge, uint& innerClipId, uint& outerClipId, 
 
 // Doesn't yet work with co-linear edges. Fix this later.
 void HalfEdgeMesh::GetTriangulation(uint faceId, std::vector<Vec3u>& triangles) const {
+	if (faceId >= faceEdges.size() || FaceIsNull(faceId)) { return; }
+
 	if (IsTriangle(faceId)) { 
 		triangles.push_back(GetTriVertices(faceId));
 		return; 
@@ -1154,6 +1164,8 @@ void HalfEdgeMesh::GetTriangulation(uint faceId, std::vector<Vec3u>& triangles) 
 
 // Doesn't yet work with co-linear edges. Fix this later.
 void HalfEdgeMesh::GetTriangulation(uint faceId, std::vector<Vec3u>& triangleVertices, std::vector<Vec3u>& triangleEdges) const {
+	if (faceId >= faceEdges.size() || FaceIsNull(faceId)) { return; }
+
 	if (IsTriangle(faceId)) {
 		triangleVertices.push_back(GetTriVertices(faceId));
 		triangleEdges.push_back(GetTriEdges(faceId));
