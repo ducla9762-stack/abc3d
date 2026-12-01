@@ -2,7 +2,6 @@
 #include "shapes.h"
 #include <qpushbutton.h>
 #include <QMenu>
-#include <QFontMetricsF>
 #include <QPainter>
 #include <unordered_map>
 #include <unordered_set>
@@ -30,10 +29,10 @@ Viewport::Viewport(QWidget *parent)
 	elementButtons[2] = new QPushButton(QIcon("assets/icons/face.svg"), "", this);
 	elementButtons[3] = new QPushButton(QIcon("assets/icons/object.svg"), "", this);
 
-	elementButtons[0]->setToolTip("<b> Vertex Selection </b> <br> '1' Key Shortcut");
-	elementButtons[1]->setToolTip("<b> Edge Selection </b> <br> '2' Key Shortcut");
-	elementButtons[2]->setToolTip("<b> Face Selection </b> <br> '3' Key Shortcut");
-	elementButtons[3]->setToolTip("<b> Object Selection </b> <br> '4' Key Shortcut");
+	elementButtons[0]->setToolTip("<b> Vertex Selection </b> <br> '1' Key shortcut");
+	elementButtons[1]->setToolTip("<b> Edge Selection </b> <br> '2' Key shortcut");
+	elementButtons[2]->setToolTip("<b> Face Selection </b> <br> '3' Key shortcut");
+	elementButtons[3]->setToolTip("<b> Object Selection </b> <br> '4' Key shortcut");
 
 	QObject::connect(elementButtons[0], &QPushButton::released, this, &Viewport::setElementVertex);
 	QObject::connect(elementButtons[1], &QPushButton::released, this, &Viewport::setElementEdge);
@@ -141,9 +140,6 @@ void Viewport::initializeGL() {
 		return;
 	}
 
-	// Settings made before GL existed (startup colors) only partly reached the renderer.
-	applyDisplaySettings();
-
 	renderer.setCameraPosition(Vec3f(5.0f, 0.0f, 0.0f));
 	renderer.SetScene(scene);
 	renderer.UpdateGeometry();
@@ -184,16 +180,7 @@ void Viewport::emitPrimarySelectionPosChanged() {
 	}
 	else if (selectionManager.getActiveElement() == OBJECT) {
 		const SelectionItem& item = selectionManager.getSelectedItems()[0];
-		Vec3f pos(0.0f);
-		if (item.isReferenceImage()) {
-			const ReferenceImage* image = scene.FindReferenceImage(item.componentId);
-			if (!image) { return; }
-			pos = image->position;
-		}
-		else {
-			pos = scene[item.meshId]->Pos();
-		}
-		emit primarySelectionPosChanged(pos);
+		emit primarySelectionPosChanged(scene[item.meshId]->Pos());
 	}
 }
 
@@ -201,32 +188,14 @@ void Viewport::emitPrimarySelectionScaleChanged() {
 	if (selectionManager.meshCount() != 1 || selectionManager.getActiveElement() != OBJECT) { return; }
 
 	const SelectionItem& item = selectionManager.getSelectedItems()[0];
-	Vec3f scale(1.0f);
-	if (item.isReferenceImage()) {
-		const ReferenceImage* image = scene.FindReferenceImage(item.componentId);
-		if (!image) { return; }
-		scale = image->scale;
-	}
-	else {
-		scale = scene[item.meshId]->Scale();
-	}
-	emit primarySelectionScaleChanged(scale);
+	emit primarySelectionScaleChanged(scene[item.meshId]->Scale());
 }
 
 void Viewport::emitPrimarySelectionRotChanged() {
 	if (selectionManager.meshCount() != 1 || selectionManager.getActiveElement() != OBJECT) { return; }
 
 	const SelectionItem& item = selectionManager.getSelectedItems()[0];
-	Vec3f rot(0.0f);
-	if (item.isReferenceImage()) {
-		const ReferenceImage* image = scene.FindReferenceImage(item.componentId);
-		if (!image) { return; }
-		rot = image->rotation;
-	}
-	else {
-		rot = scene[item.meshId]->Rot();
-	}
-	emit primarySelectionRotChanged(rot);
+	emit primarySelectionRotChanged(scene[item.meshId]->Rot());
 }
 
 void Viewport::emitSelectionChanged() {
@@ -255,70 +224,10 @@ void Viewport::controllerToMousePress(QMouseEvent* event) {
 	mousePressEvent(event);
 }
 
-void Viewport::mousePressEvent(QMouseEvent* event) {
-	QOpenGLWidget::mousePressEvent(event);
-
-	if (actionParams.action == EXTRUDE && actionParams.stage == 1) {
-		actionParams.stage = 0;
-		actionParams.ClearActionDirs();
-		actionParams.ClearElements();
-		// The second click is the commit point of an edge/vertex extrude.
-		closeMouseStep();
-		// Its release can still change the selection, which is a step of its own.
-		if (event->button() & Qt::LeftButton) {
-			leftButtonDown = true;
-			openMouseStep();
-		}
-		return;
-	}
-
-	// Only accept event if the left mouse button is clicked
-	if (!(event->button() & Qt::LeftButton)) {
-		return;
-	}
-
-	leftButtonDown = true;
-	openMouseStep();
-
-	// Accept the event and make the OpenGL context current in case the renderer needs it for selection behavior
-	event->accept();
-	makeCurrent();
-
-	// An edge choice belongs to one mouse drag.  Do not carry a previously
-	// chosen half-edge into the next drag (or into a changed selection).
-	edgeDragEdges.clear();
-	edgeDragDistances.clear();
-
-	// Retrieve the current logical (not physical) pixel position
-	Vec2f pos(event->position().x(), this->height() - 1.0f - event->position().y());
-
-	// Update MouseAction struct
-	mouseAction.MousePress(pos.x, pos.y, this->width(), this->height());
-
-#ifdef CGAL_AVAILABLE
-	if (actionParams.action == ROOF_EXTRUDE) {
-		Element activeElm = selectionManager.getActiveElement();
-		if (activeElm != FACE) { return; }
-		if (selectionManager.getSelectedItems().empty()) { return; }
-
-		for (const SelectionItem& item : selectionManager.getSelectedItems()) {
-			if (item.meshId >= scene.MeshCount()) { continue; }
-			actionParams.dirs.emplace_back();
-			actionParams.elements.push_back(MAX_UINT);
-			actionParams.elements.push_back(item.meshId);
-			scene[item.meshId]->RoofExtrude(item.componentId, actionParams.elements, actionParams.dirs.back());
-		}
-
-		renderer.UpdateGeometry();
-
-		return;
-	}
-#endif
-
+bool Viewport::gizmoSelection(const Vec2u& pixel, const Vec2f& pos) {
 	// Capture an axis on press. The gizmo moves while it is being dragged,
 	// so looking up the ID on release would lose the original constraint.
 	const Vec2u displayPixel = displayPixelFromLogical(pos);
-	const Vec2u pixel = physicalPixelFromLogical(pos);
 	const uint x = pixel.x;
 	const uint y = pixel.y;
 	const Vec3u ids = renderer.GizmoSelectionIds(x, y);
@@ -342,6 +251,70 @@ void Viewport::mousePressEvent(QMouseEvent* event) {
 		draggedRotationAxis = getGizmoRotation() * localAxis;
 		draggedRotationAxis.Normalize();
 	}
+
+	return gizmoHit;
+}
+
+void Viewport::mousePressEvent(QMouseEvent* event) {
+	QOpenGLWidget::mousePressEvent(event);
+
+	if (actionParams.action == EXTRUDE && actionParams.stage == 1) {
+		actionParams.stage = 0;
+		actionParams.ClearActionDirs();
+		actionParams.ClearElements();
+		return;
+	}
+
+	// Only accept event if the left mouse button is clicked
+	if (!(event->button() & Qt::LeftButton)) {
+		return;
+	}
+
+	// Accept the event and make the OpenGL context current in case the renderer needs it for selection behavior
+	event->accept();
+	makeCurrent();
+
+	// An edge choice belongs to one mouse drag.  Do not carry a previously
+	// chosen half-edge into the next drag (or into a changed selection).
+	edgeDragEdges.clear();
+	edgeDragDistances.clear();
+
+	// Retrieve the current logical (not physical) pixel position
+	Vec2f pos(event->position().x(), this->height() - 1.0f - event->position().y());
+
+	// Update MouseAction struct
+	mouseAction.MousePress(pos.x, pos.y, this->width(), this->height());
+
+	const Vec2u pixel = physicalPixelFromLogical(pos);
+
+	if (!gizmoSelection(pixel, pos)) {
+		Vec2u ids = renderer.SelectionIds(selectionManager.getActiveElement(), pixel.x, pixel.y);
+		if (selectionManager.getActiveElement() == OBJECT) { ids.y = ids.x; }
+
+		if (ids.y != MAX_UINT && selectionManager.Select({ ids.x, ids.y })) {
+			renderer.UpdateSelection(selectionManager);
+		}
+	}
+
+#ifdef CGAL_AVAILABLE
+	if (actionParams.action == ROOF_EXTRUDE) {
+		Element activeElm = selectionManager.getActiveElement();
+		if (activeElm != FACE) { return; }
+		if (selectionManager.getSelectedItems().empty()) { return; }
+
+		for (const SelectionItem& item : selectionManager.getSelectedItems()) {
+			if (item.meshId >= scene.MeshCount()) { continue; }
+			actionParams.dirs.emplace_back();
+			actionParams.elements.push_back(MAX_UINT);
+			actionParams.elements.push_back(item.meshId);
+			scene[item.meshId]->RoofExtrude(item.componentId, actionParams.elements, actionParams.dirs.back());
+		}
+
+		renderer.UpdateGeometry();
+
+		return;
+	}
+#endif
 }
 
 void Viewport::controllerToMouseDoubleClick(QMouseEvent* event) {
@@ -352,14 +325,6 @@ void Viewport::mouseDoubleClickEvent(QMouseEvent* event) {
 	this->setFocusPolicy(Qt::ClickFocus);
 	// The second click of a quick double click is a knife point (added on release), not a deselect
 	if (actionParams.action == KNIFE) { event->accept(); return; }
-	// Qt sends this instead of a second press. Its release still selects, so a left double
-	// click is one step from here to the release, like any other click.
-	const bool left = event->button() & Qt::LeftButton;
-	if (left) {
-		leftButtonDown = true;
-		openMouseStep();
-	}
-	StepScope step(this, "Select");
 	if (actionParams.action == MERGE) {
 		mergeFirstVertex.reset();
 	}
@@ -382,7 +347,6 @@ void Viewport::mouseReleaseEvent(QMouseEvent* event) {
 
 	// Only accept event if the left mouse button is clicked
 	if (!(event->button() & Qt::LeftButton)) { return; }
-	leftButtonDown = false;
 
 	// Accept the event and make the OpenGL context current in case the renderer needs it for selection behavior
 	event->accept();
@@ -399,7 +363,6 @@ void Viewport::mouseReleaseEvent(QMouseEvent* event) {
 			knifePath.push_back(knifeCursor);
 			knifeRecompute();
 		}
-		closeMouseStep();
 		update();
 		return;
 	}
@@ -416,8 +379,6 @@ void Viewport::mouseReleaseEvent(QMouseEvent* event) {
 		delete insetter;
 		insetter = nullptr;
 
-		// Commit point of the inset drag.
-		closeMouseStep();
 		update();
 
 		return;
@@ -425,11 +386,6 @@ void Viewport::mouseReleaseEvent(QMouseEvent* event) {
 #endif
 
 	if (actionParams.action == EXTRUDE && actionParams.stage == 1) {
-		if (!beveler || actionParams.mesh >= scene.MeshCount()) {
-			actionParams.stage = 0;
-			closeMouseStep();
-			return;
-		}
 		actionParams.elements.clear();
 
 		Element elementType = selectionManager.getActiveElement();
@@ -438,7 +394,7 @@ void Viewport::mouseReleaseEvent(QMouseEvent* event) {
 		if (elementType == EDGE) { beveler->ExtrudeBeveledEdges(actionParams.elements); }
 		else { beveler->ExtrudeBeveledVertices(actionParams.elements); }
 		
-		uint mesh = actionParams.mesh;
+		uint mesh = selectionManager.getSelectedItems()[0].meshId;
 		selectionManager.clearSelection();
 		emit selectionChanged(-1);
 
@@ -448,7 +404,6 @@ void Viewport::mouseReleaseEvent(QMouseEvent* event) {
 		renderer.UpdateGeometry();
 		renderer.UpdateSelection(selectionManager);
 		update();
-		// The step stays open: the extrude commits on the next click.
 		return;
 	}
 	else {
@@ -467,8 +422,7 @@ void Viewport::mouseReleaseEvent(QMouseEvent* event) {
 			const ReferenceImage* image = scene.FindReferenceImage(imageId);
 			if (image && image->visible && !image->locked &&
 				referenceTextureIndices.find(imageId) != referenceTextureIndices.end()) {
-				handleSelection(SelectionItem::ReferenceImage(imageId));
-				closeMouseStep();
+				selectionManager.processImageSelection(uint8_t(imageId));
 				return;
 			}
 		}
@@ -493,7 +447,19 @@ void Viewport::mouseReleaseEvent(QMouseEvent* event) {
 				handleLoopCutClick(ids);
 			}
 			else {
-				handleSelection(ids);
+				bool update = false;
+
+				if (ids.x != MAX_UINT) {
+					update = selectionManager.Deselect(createSelectionItem(ids));
+				}
+				else if(!selectionManager.getSelectedItems().empty()) {
+					selectionManager.clearSelection();
+					update = true;
+				}
+
+				if (update) {
+					renderer.UpdateSelection(selectionManager);
+				}
 			}
 		}
 
@@ -506,9 +472,6 @@ void Viewport::mouseReleaseEvent(QMouseEvent* event) {
 	draggedGizmoAxis = MAX_UINT;
 	draggedRotationAxis = Vec3f(0.0f);
 	updateGizmos();
-
-	// Commit point for drags and clicks.
-	closeMouseStep();
 
 	// A captured gizmo click does not change selection or hover state, so it
 	// does not need another repaint on release.
@@ -562,10 +525,6 @@ void Viewport::mouseMoveEvent(QMouseEvent* event) {
 	return;
 }
 
-void Viewport::controllerToMouseDrag(const Vec2f& pos) {
-	mouseDragEvent(pos);
-}
-
 void Viewport::mouseDragEvent(const Vec2f& pos) {
 	// Update MouseAction struct
 	mouseAction.StartMouseDragStep(pos.x, pos.y, this->width(), this->height());
@@ -592,7 +551,7 @@ void Viewport::mouseDragEvent(const Vec2f& pos) {
 		if (actionPerformed) { emitPrimarySelectionPosChanged(); }
 		break;
 	case TRANSLATE_AXIS:
-		actionPerformed = translateGizmoDrag();
+		actionPerformed = translateFreeDrag();
 		if (actionPerformed) { emitPrimarySelectionPosChanged(); }
 		break;
 	case SCALE:
@@ -729,10 +688,6 @@ void Viewport::leaveEvent(QEvent* event) {
 	update();
 }
 
-void Viewport::controllerToContextMenu(QContextMenuEvent* event) {
-	contextMenuEvent(event);
-}
-
 void Viewport::contextMenuEvent(QContextMenuEvent* event) {
 	if (!(event->reason() == QContextMenuEvent::Mouse)) { 
 		event->ignore();
@@ -750,15 +705,6 @@ void Viewport::contextMenuEvent(QContextMenuEvent* event) {
 // ---------------------------------------------------------------------------------------------
 
 void Viewport::setAction(Action action) {
-	StepScope step(this, "Select");
-	// Leaving extrude while it waits for its second click keeps the extrusion, as before;
-	// it is recorded as a finished step.
-	if (actionParams.action == EXTRUDE && action != EXTRUDE && actionParams.stage == 1) {
-		actionParams.stage = 0;
-		actionParams.ClearActionDirs();
-		actionParams.ClearElements();
-		closeMouseStep();
-	}
 	if (actionParams.action == KNIFE && action != KNIFE) { knifeFinish(); }
 	if (actionParams.action == LOOPCUT && action != LOOPCUT) { loopCutClearPreview(); }
 	if ((actionParams.action == MERGE && action != MERGE) ||
@@ -817,15 +763,6 @@ void Viewport::setAction(Action action) {
 		enableAllElements();
 		knifeBegin();
 	}
-
-	if (action == INSET) {
-
-	}
-
-	if (action == ROOF_EXTRUDE) {
-
-	}
-
 	hoveredGizmoAxis = MAX_UINT;
 	draggingGizmo = false;
 	draggedGizmoAxis = MAX_UINT;
@@ -878,13 +815,11 @@ void Viewport::handleMergeVertexClick(const Vec2u& selectionIds) {
 		return;
 	}
 
-	touchMesh(clicked.meshId);
 	if (!scene[clicked.meshId]->MergeVertices(source.componentId, clicked.componentId)) {
 		std::cout << "Merge rejected: the result would have invalid topology." << std::endl;
 		return;
 	}
 
-	labelStep("Merge Vertices");
 	std::cout << "Merged vertex " << source.componentId << " into vertex "
 		<< clicked.componentId << " on mesh " << clicked.meshId << std::endl;
 	mergeFirstVertex.reset();
@@ -912,14 +847,12 @@ void Viewport::handleCollapseEdgeClick(const Vec2u& selectionIds) {
 	std::cout << "Collapse mode edge clicked: mesh " << meshId
 		<< ", edge " << edgeId << std::endl;
 
-	touchMesh(meshId);
 	if (!scene[meshId]->CollapseEdge(edgeId)) {
 		std::cout << "Edge collapse rejected: the result would have invalid or open topology."
 			<< std::endl;
 		return;
 	}
 
-	labelStep("Collapse Edge");
 	std::cout << "Collapsed edge " << edgeId << " on mesh " << meshId << std::endl;
 	selectionManager.clearSelection();
 	renderer.UpdateGeometry();
@@ -945,14 +878,12 @@ void Viewport::handleDissolveEdgeClick(const Vec2u& selectionIds) {
 	std::cout << "Dissolve mode edge clicked: mesh " << meshId
 		<< ", edge " << edgeId << std::endl;
 
-	touchMesh(meshId);
 	if (!scene[meshId]->DissolveEdge(edgeId)) {
 		std::cout << "Dissolve rejected: choose an interior edge with valid topology."
 			<< std::endl;
 		return;
 	}
 
-	labelStep("Dissolve Edge");
 	std::cout << "Dissolved edge " << edgeId << " on mesh " << meshId << std::endl;
 	selectionManager.clearSelection();
 	renderer.UpdateGeometry();
@@ -968,7 +899,6 @@ void Viewport::handleSelection(const Vec2u& selectionIds) {
 }
 
 void Viewport::handleSelection(const SelectionItem& item) {
-	// Mesh and reference-image picks use the same selection manager path.
 
 	if (!item.isValid()) {
 		// Clicking the background is a deselection. Keep the renderer and
@@ -1002,14 +932,13 @@ Element Viewport::getActiveElement() {
 }
 
 void Viewport::setActiveElement(Element element) {
-	StepScope step(this, "Select");
 	selectionManager.setActiveElement(element, scene);
 
 	if (element == VERTEX) {
 		if (!renderer.ShowVertices()) { renderer.ShowVertices(true); }
 	}
-	else {
-		renderer.ShowVertices(displaySettings.verticesAlwaysVisible);
+	else if(!verticesAlwaysVisible) {
+		renderer.ShowVertices(false);
 	}
 
 	// Changing element mode clears the selection in SelectionManager. Push the
@@ -1027,10 +956,7 @@ void Viewport::setActiveElement(Element element) {
 	emit primarySelectionChanged(false);
 }
 
-
-
 void Viewport::setSelection(int meshID) {
-	StepScope step(this, "Select");
 	selectionManager.clearSelection();
 	selectionManager.selectMesh(meshID);
 	renderer.UpdateSelection(selectionManager);
@@ -1039,7 +965,6 @@ void Viewport::setSelection(int meshID) {
 }
 
 void Viewport::addSelection(int meshID) {
-	StepScope step(this, "Select");
 	selectionManager.selectMesh(meshID);
 	renderer.UpdateSelection(selectionManager);
 	updateGizmos();
@@ -1116,8 +1041,7 @@ bool Viewport::translateFreeDrag() {
 	if (selectionManager.getSelectedItems().empty()) { return false; }
 
 	Vec3f f, u, r;
-	// AI-generated code: Uses the active simple-mode quadrant's camera basis.
-	renderer.GetActiveViewDirections(f, u, r);
+	renderer.GetCamera()->directions(f, u, r);
 
 	const float SCALE = 0.01f;
 	const Vec2f& uv = mouseAction.mouseDragChange;
@@ -1126,14 +1050,6 @@ bool Viewport::translateFreeDrag() {
 	bool transformed = false;
 
 	for (const SelectionItem& item : selectionManager.getSelectedItems()) {
-		if (item.isReferenceImage()) {
-			ReferenceImage* image = scene.FindReferenceImage(item.componentId);
-			if (image && !image->locked) {
-				image->position += translation;
-				transformed = true;
-			}
-			continue;
-		}
 		if (item.meshId >= scene.MeshCount()) {
 			continue;
 		}
@@ -1157,6 +1073,15 @@ bool Viewport::translateFreeDrag() {
 
 		transformed = true;
 	}
+
+	selectionManager.forEachImage([&](uint8_t img){
+		ReferenceImage* image = scene.FindReferenceImage(uint(img));
+		if (image && !image->locked) {
+			image->position += translation;
+			transformed = true;
+		}
+		return true;
+	});
 
 	if (transformed) {
 		if (selectionManager.getActiveElement() == OBJECT) {
@@ -1376,19 +1301,11 @@ bool Viewport::translateEdgeDrag() {
 }
 
 void Viewport::setupBevelDrag() {
-	delete beveler;
-	beveler = nullptr;
+	if (beveler) { delete beveler; }
 
-	uint meshId = MAX_UINT;
-	for (const SelectionItem& item : selectionManager.getSelectedItems()) {
-		if (!item.isReferenceImage() && item.meshId < scene.MeshCount()) {
-			meshId = item.meshId;
-			break;
-		}
-	}
-	if (meshId == MAX_UINT) { return; }
+	uint meshId = selectionManager.getSelectedItems()[0].meshId;
+	if (meshId >= scene.MeshCount()) { return; }
 
-	actionParams.mesh = meshId;
 	beveler = new HalfEdgeMeshBeveler(*scene[meshId]);
 
 	Element element = selectionManager.getActiveElement();
@@ -1535,11 +1452,11 @@ bool Viewport::extrudeDrag() {
 	if (selectionManager.getSelectedItems().empty()) { return false; }
 
 	if (selectionManager.getActiveElement() != FACE) { 
-		const bool beveled = bevelDrag();
-		if (mouseAction.firstMoveEvent && beveled) {
+		if (mouseAction.firstMoveEvent) {
+			//initActionDirsToSelectedNormals(); // fine as long as edges aren't duplicated
 			actionParams.stage = 1;
 		}
-		return beveled;
+		return bevelDrag(); 
 	}
 
 	// Compute normals if this is the first move event
@@ -1584,35 +1501,23 @@ bool Viewport::scaleDrag() {
 	}
 
 	for (const SelectionItem& item : selectionManager.getSelectedItems()) {
-		if (item.isReferenceImage()) {
-			ReferenceImage* image = scene.FindReferenceImage(item.componentId);
-			if (image && !image->locked) {
-				// AI generated for world scaling.
-				if (localScale) {
-					image->scale += Vec3f(factor);
-					image->scale.x = std::max(0.001f, image->scale.x);
-					image->scale.y = std::max(0.001f, image->scale.y);
-					image->scale.z = std::max(0.001f, image->scale.z);
-				}
-				else {
-					image->ScaleWorld(Vec3f(std::max(0.001f, 1.0f + factor)));
-				}
-			}
-		}
-		else if (item.meshId < scene.MeshCount()) {
-			// AI generated for world scaling.
-			if (localScale) {
-				scene[item.meshId]->AddScale(factor);
-			}
-			else {
-				scene[item.meshId]->ScaleWorld(Vec3f(std::max(0.001f, 1.0f + factor)));
-			}
+		if (item.meshId < scene.MeshCount()) {
+			scene[item.meshId]->AddScale(factor);
 		}
 	}
 
-	if (localScale) renderer.UpdateTransforms(); // AI modified for world scaling.
-	// AI generated for world scaling.
-	else renderer.UpdateGeometry();
+	selectionManager.forEachImage([&](uint8_t img) {
+		ReferenceImage* image = scene.FindReferenceImage(img);
+		if (image && !image->locked) {
+			image->scale += Vec3f(factor);
+			image->scale.x = std::max(0.001f, image->scale.x);
+			image->scale.y = std::max(0.001f, image->scale.y);
+			image->scale.z = std::max(0.001f, image->scale.z);
+		}
+		return true;
+	});
+
+	renderer.UpdateTransforms();
 
 	return true;
 }
@@ -1672,24 +1577,15 @@ bool Viewport::scaleSelectedComponents(float amount, uint axis, bool uniform) {
 		factors[axis] = multiplier;
 	}
 
-	// AI generated for world scaling.
-	bool scaled = false;
 	// Scale all the relevant vertices by factor.
 	for (auto& [meshId, vertices] : selectedVertices) {
 		HalfEdgeMesh* mesh = scene[meshId];
 		std::vector<uint> vertexIds(vertices.begin(), vertices.end());
 		const Vec3f pivot = pivotSums[meshId] / float(pivotCounts[meshId]);
-		// AI generated for world scaling.
-		if (localScale || uniform) {
-			mesh->ScaleVertices(vertexIds, pivot, factors);
-			scaled = true;
-		}
-		else {
-			scaled = mesh->ScaleVerticesWorld(vertexIds, pivot, factors) || scaled;
-		}
+		mesh->ScaleVertices(vertexIds, pivot, factors);
 	}
 
-	return scaled; // AI modified for world scaling.
+	return true;
 }
 
 bool Viewport::rotateDrag() {
@@ -1710,17 +1606,6 @@ bool Viewport::rotateDrag() {
 	dir /= length;
 
 	for (const SelectionItem& item : selectionManager.getSelectedItems()) {
-		if (item.isReferenceImage()) {
-			ReferenceImage* image = scene.FindReferenceImage(item.componentId);
-			if (!image || image->locked) { continue; }
-			Matrix3f original;
-			original.SetRotationZYX(degreesToRadians(image->rotation.x), degreesToRadians(image->rotation.y), degreesToRadians(image->rotation.z));
-			Matrix3f delta;
-			delta.SetRotation(dir, -length * 0.01f);
-			delta *= original;
-			image->rotation = matrixToEulerAngle(delta);
-			continue;
-		}
 		if (item.meshId >= scene.MeshCount()) { continue; }
 
 		Vec3f eulerRot = scene[item.meshId]->Rot();
@@ -1733,6 +1618,18 @@ bool Viewport::rotateDrag() {
 
 		scene[item.meshId]->Rot(matrixToEulerAngle(rot));
 	}
+
+	selectionManager.forEachImage([&](uint8_t img) {
+		ReferenceImage* image = scene.FindReferenceImage(img);
+		if (!image || image->locked) { return true; }
+		Matrix3f original;
+		original.SetRotationZYX(degreesToRadians(image->rotation.x), degreesToRadians(image->rotation.y), degreesToRadians(image->rotation.z));
+		Matrix3f delta;
+		delta.SetRotation(dir, -length * 0.01f);
+		delta *= original;
+		image->rotation = matrixToEulerAngle(delta);
+		return true;
+	});
 
 	renderer.UpdateTransforms();
 
@@ -1784,17 +1681,6 @@ bool Viewport::rotateGizmoDrag() {
 	}
 
 	for (const SelectionItem& item : selectionManager.getSelectedItems()) {
-		if (item.isReferenceImage()) {
-			ReferenceImage* image = scene.FindReferenceImage(item.componentId);
-			if (!image || image->locked) { continue; }
-			Matrix3f original;
-			original.SetRotationZYX(degreesToRadians(image->rotation.x), degreesToRadians(image->rotation.y), degreesToRadians(image->rotation.z));
-			Matrix3f delta;
-			delta.SetRotation(draggedRotationAxis, -angle);
-			delta *= original;
-			image->rotation = matrixToEulerAngle(delta);
-			continue;
-		}
 		if (item.meshId >= scene.MeshCount()) continue;
 		const Vec3f euler = scene[item.meshId]->Rot();
 		Matrix3f original;
@@ -1804,6 +1690,19 @@ bool Viewport::rotateGizmoDrag() {
 		delta *= original;
 		scene[item.meshId]->Rot(matrixToEulerAngle(delta));
 	}
+
+	selectionManager.forEachImage([&](uint8_t img) {
+		ReferenceImage* image = scene.FindReferenceImage(img);
+		if (!image || image->locked) { return true; }
+		Matrix3f original;
+		original.SetRotationZYX(degreesToRadians(image->rotation.x), degreesToRadians(image->rotation.y), degreesToRadians(image->rotation.z));
+		Matrix3f delta;
+		delta.SetRotation(draggedRotationAxis, -angle);
+		delta *= original;
+		image->rotation = matrixToEulerAngle(delta);
+		return true;
+	});
+
 	renderer.UpdateTransforms();
 	emitPrimarySelectionRotChanged();
 	return true;
@@ -1828,6 +1727,8 @@ bool Viewport::translateGizmoDrag() {
 		}
 		return transformed;
 	}
+	
+	std::cout << "Oops" << std::endl;
 
 	// Invalid axis don't do anything.
 	if (draggedGizmoAxis >= 3) {
@@ -1870,15 +1771,6 @@ bool Viewport::translateGizmoDrag() {
 	bool transformed = false;
 	std::unordered_set<uint64_t> transformedObjects;
 	for (const SelectionItem& item : selectionManager.getSelectedItems()) {
-		if (item.isReferenceImage()) {
-			ReferenceImage* image = scene.FindReferenceImage(item.componentId);
-			const uint64_t key = packUints(static_cast<uint>(SelectionTargetType::ReferenceImage), item.componentId);
-			if (image && !image->locked && transformedObjects.insert(key).second) {
-				image->position += worldTranslation;
-				transformed = true;
-			}
-			continue;
-		}
 		if (item.meshId >= scene.MeshCount()) {
 			continue;
 		}
@@ -1908,6 +1800,16 @@ bool Viewport::translateGizmoDrag() {
 			break;
 		}
 	}
+
+	selectionManager.forEachImage([&](uint8_t img) {
+		ReferenceImage* image = scene.FindReferenceImage(img);
+		const uint64_t key = packUints(static_cast<uint>(SelectionTargetType::ReferenceImage), img);
+		if (image && !image->locked && transformedObjects.insert(key).second) {
+			image->position += worldTranslation;
+			transformed = true;
+		}
+		return true;
+	});
 
 	if (transformed) {
 		if (selectionManager.getActiveElement() == OBJECT) renderer.UpdateTransforms();
@@ -1973,47 +1875,35 @@ bool Viewport::scaleGizmoDrag() {
 	const Element activeElement = selectionManager.getActiveElement();
 	// If we are scaling edges or faces
 	if (activeElement == EDGE || activeElement == FACE) {
-		scaled = scaleSelectedComponents(factor, draggedGizmoAxis, false); // AI modified for world scaling.
+		if (!localScale) {
+			return false;
+		}
+		scaled = scaleSelectedComponents(factor, draggedGizmoAxis, false);
 	}
 	// Else we are scaling meshes.
 	else {
 		for (const SelectionItem& item : selectionManager.getSelectedItems()) {
-			if (item.isReferenceImage()) {
-				ReferenceImage* image = scene.FindReferenceImage(item.componentId);
-				if (image && !image->locked && draggedGizmoAxis < 3) {
-					// AI generated for world scaling.
-					if (localScale) {
-						const float newScale = std::max(0.001f, image->scale[draggedGizmoAxis] + factor);
-						image->scale[draggedGizmoAxis] = newScale;
-					}
-					else {
-						Vec3f factors(1.0f);
-						factors[draggedGizmoAxis] = std::max(0.001f, 1.0f + factor);
-						image->ScaleWorld(factors);
-					}
-					scaled = true;
-				}
-				continue;
-			}
 			if (item.meshId < scene.MeshCount()) {
 				HalfEdgeMesh* mesh = scene[item.meshId];
-				// AI generated for world scaling.
-				if (localScale) {
-					const float newScale = std::max(0.001f, mesh->Scale()[draggedGizmoAxis] + factor);
-					mesh->Scale(static_cast<int>(draggedGizmoAxis), newScale);
-				}
-				else {
-					Vec3f factors(1.0f);
-					factors[draggedGizmoAxis] = std::max(0.001f, 1.0f + factor);
-					mesh->ScaleWorld(factors);
-				}
+				const float newScale = std::max(0.001f, mesh->Scale()[draggedGizmoAxis] + factor);
+				mesh->Scale(static_cast<int>(draggedGizmoAxis), newScale);
 				scaled = true;
 			}
 		}
+
+		selectionManager.forEachImage([&](uint8_t img) {
+			ReferenceImage* image = scene.FindReferenceImage(img);
+			if (image && !image->locked && draggedGizmoAxis < 3) {
+				const float newScale = std::max(0.001f, image->scale[draggedGizmoAxis] + factor);
+				image->scale[draggedGizmoAxis] = newScale;
+				scaled = true;
+			}
+			return true;
+		});
 	}
 
 	if (scaled) {
-		if (activeElement == OBJECT && localScale) renderer.UpdateTransforms(); // AI modified for world scaling.
+		if (activeElement == OBJECT) renderer.UpdateTransforms();
 		else renderer.UpdateGeometry();
 		emitPrimarySelectionScaleChanged();
 	}
@@ -2026,12 +1916,6 @@ Matrix3f Viewport::getGizmoRotation() const {
 	rotation.SetIdentity();
 
 	for (const SelectionItem& item : selectionManager.getSelectedItems()) {
-		if (item.isReferenceImage()) {
-			const ReferenceImage* image = scene.FindReferenceImage(item.componentId);
-			if (!image) { continue; }
-			rotation = image->RotationMatrix(); // AI modified for world scaling.
-			break;
-		}
 		if (item.meshId >= scene.MeshCount()) {
 			continue;
 		}
@@ -2043,6 +1927,16 @@ Matrix3f Viewport::getGizmoRotation() const {
 			degreesToRadians(eulerRotation.z));
 		break;
 	}
+
+	selectionManager.forEachImage([&](uint8_t img) {
+		const ReferenceImage* image = scene.FindReferenceImage(img);
+		if (!image) { return true; }
+		rotation.SetRotationZYX(
+			degreesToRadians(image->rotation.x),
+			degreesToRadians(image->rotation.y),
+			degreesToRadians(image->rotation.z));
+		return false;
+	});
 
 	return rotation;
 }
@@ -2068,14 +1962,6 @@ void Viewport::updateGizmos() {
 		uint positionCount = 0;
 
 		for (const SelectionItem& item : selectedItems) {
-			if (item.isReferenceImage()) {
-				const ReferenceImage* image = scene.FindReferenceImage(item.componentId);
-				if (image) {
-					positionSum += image->position;
-					++positionCount;
-				}
-				continue;
-			}
 			if (item.meshId >= scene.MeshCount()) {
 				continue;
 			}
@@ -2102,6 +1988,15 @@ void Viewport::updateGizmos() {
 			++positionCount;
 		}
 
+		selectionManager.forEachImage([&](uint8_t img) {
+			const ReferenceImage* image = scene.FindReferenceImage(img);
+			if (image) {
+				positionSum += image->position;
+				++positionCount;
+			}
+			return true;
+		});
+
 		// If no positions, clear gizmos.
 		if (positionCount == 0) {
 			renderer.ClearGizmos();
@@ -2124,7 +2019,9 @@ void Viewport::updateGizmos() {
 		// A single vertex has no extent to scale, so only that element mode omits
 		// the scale gizmo.
 		const Element activeElement = selectionManager.getActiveElement();
-		if (!scaleAction || activeElement == VERTEX || // AI modified for world scaling.
+		const bool componentWorldScale =
+			(activeElement == EDGE || activeElement == FACE) && !localScale;
+		if (!scaleAction || activeElement == VERTEX || componentWorldScale ||
 			selectedItems.empty()) {
 			renderer.ClearGizmos();
 			return;
@@ -2136,14 +2033,6 @@ void Viewport::updateGizmos() {
 		uint positionCount = 0;
 
 		for (const SelectionItem& item : selectedItems) {
-			if (item.isReferenceImage()) {
-				const ReferenceImage* image = scene.FindReferenceImage(item.componentId);
-				if (image) {
-					positionSum += image->position;
-					++positionCount;
-				}
-				continue;
-			}
 			if (item.meshId >= scene.MeshCount()) {
 				continue;
 			}
@@ -2167,6 +2056,15 @@ void Viewport::updateGizmos() {
 			positionSum += worldPosition;
 			++positionCount;
 		}
+
+		selectionManager.forEachImage([&](uint8_t img) {
+			const ReferenceImage* image = scene.FindReferenceImage(img);
+			if (image) {
+				positionSum += image->position;
+				++positionCount;
+			}
+			return true;
+		});
 
 		// If no positions, clear gizmos.
 		if (positionCount == 0) {
@@ -2200,14 +2098,6 @@ void Viewport::updateGizmos() {
 		uint positionCount = 0;
 
 		for (const SelectionItem& item : selectedItems) {
-			if (item.isReferenceImage()) {
-				const ReferenceImage* image = scene.FindReferenceImage(item.componentId);
-				if (image) {
-					positionSum += image->position;
-					++positionCount;
-				}
-				continue;
-			}
 			if (item.meshId >= scene.MeshCount()) {
 				continue;
 			}
@@ -2218,6 +2108,15 @@ void Viewport::updateGizmos() {
 			positionSum += worldPosition;
 			++positionCount;
 		}
+
+		selectionManager.forEachImage([&](uint8_t img) {
+			const ReferenceImage* image = scene.FindReferenceImage(img);
+			if (image) {
+				positionSum += image->position;
+				++positionCount;
+			}
+			return true;
+		});
 
 		// If no positions, clear gizmos.
 		if (positionCount == 0) {
@@ -2297,8 +2196,6 @@ void Viewport::knifeBegin() {
 	knifeHasCursor = false;
 	knifeOriginals.clear();
 	knifeOccluders = KnifeOccluders();
-	knifeUnselected = KnifeScreenCover();
-	knifeSegmentBlocked.clear();
 
 	// Only selected meshes are cut, but any mesh can hide them
 	std::unordered_set<uint> selected;
@@ -2307,10 +2204,7 @@ void Viewport::knifeBegin() {
 			knifeOriginals.emplace_back(item.meshId, *scene[item.meshId]);
 		}
 	}
-	for (uint i = 0; i < scene.MeshCount(); ++i) {
-		knifeOccluders.Add(*scene[i]);
-		if (!selected.count(i)) { knifeUnselected.Add(*scene[i]); }
-	}
+	for (uint i = 0; i < scene.MeshCount(); ++i) { knifeOccluders.Add(*scene[i]); }
 }
 
 void Viewport::knifeRestoreOriginals() {
@@ -2327,28 +2221,16 @@ void Viewport::knifeRecompute() {
 	std::vector<Vec2f> path = knifePath;
 	if (knifeHasCursor) { path.push_back(knifeCursor); }
 
-	knifeSegmentBlocked.clear();
 	if (path.size() >= 2) {
 		KnifeCamera camera;
 		camera.viewProj = renderer.ViewProjection();
 		camera.position = renderer.GetCamera()->position();
 
-		std::vector<char> segmentCut(path.size() - 1, 0);
 		for (auto& original : knifeOriginals) {
 			if (original.first >= scene.MeshCount()) { continue; }
 			// Cut() leaves the mesh untouched when nothing was hit or the result was not valid
 			HalfEdgeMeshKnife knife(*scene[original.first]);
-			knife.Cut(camera, path, knifeCutThrough, knifeOccluders, &segmentCut);
-		}
-
-		// With nothing selected nothing can be cut, so the whole path is gray. Otherwise a segment that cuts
-		// nothing but lies over an unselected mesh is most likely meant for that mesh.
-		knifeSegmentBlocked.assign(path.size() - 1, knifeOriginals.empty() ? 1 : 0);
-		if (!knifeOriginals.empty() && !knifeUnselected.Empty()) {
-			knifeUnselected.Project(camera.viewProj);
-			for (size_t i = 0; i + 1 < path.size(); ++i) {
-				knifeSegmentBlocked[i] = !segmentCut[i] && knifeUnselected.Crosses(path[i], path[i + 1]);
-			}
+			knife.Cut(camera, path, knifeCutThrough, knifeOccluders);
 		}
 	}
 
@@ -2365,8 +2247,6 @@ void Viewport::knifeFinish() {
 	knifePath.clear();
 	knifeOriginals.clear();
 	knifeOccluders = KnifeOccluders();
-	knifeUnselected = KnifeScreenCover();
-	knifeSegmentBlocked.clear();
 
 	if (renderer.Initialized()) {
 		renderer.UpdateGeometry();
@@ -2381,18 +2261,6 @@ void Viewport::knifeConfirm() {
 	// The cursor is only a preview. Only clicked points are kept.
 	knifeHasCursor = false;
 	knifeRecompute();
-
-	// Enter is the commit point. The meshes as they were before the cut are already copied.
-	{
-		StepScope step(this, "Knife Cut");
-		if (recording()) {
-			for (auto& original : knifeOriginals) {
-				if (original.first < scene.MeshCount()) {
-					pendingStep.touchMesh(docRefs, original.first, std::move(original.second));
-				}
-			}
-		}
-	}
 
 	// Same tool, next cut starts from the result
 	knifeBegin();
@@ -2422,86 +2290,25 @@ void Viewport::drawKnifeOverlay(QPainter& painter) {
 		return QPointF((ndc.x * 0.5f + 0.5f) * width(), (1.0f - (ndc.y * 0.5f + 0.5f)) * height());
 	};
 
-	// Yellow cuts. Gray cuts nothing: no mesh is selected, or it is over a mesh that isn't.
-	const QColor cutColor(255, 220, 60);
-	const QColor blockedColor(150, 150, 150);
-	auto blocked = [this](size_t segment) {
-		return segment < knifeSegmentBlocked.size() && knifeSegmentBlocked[segment];
-	};
-	bool anyBlocked = false;
-
+	painter.setPen(QPen(QColor(255, 220, 60), 2.0));
 	for (size_t i = 0; i + 1 < knifePath.size(); ++i) {
-		anyBlocked |= blocked(i);
-		painter.setPen(QPen(blocked(i) ? blockedColor : cutColor, 2.0));
 		painter.drawLine(toWidget(knifePath[i]), toWidget(knifePath[i + 1]));
 	}
 
 	if (knifeHasCursor && !knifePath.empty()) {
-		const size_t cursorSegment = knifePath.size() - 1;
-		anyBlocked |= blocked(cursorSegment);
-		QColor color = blocked(cursorSegment) ? blockedColor : cutColor;
-		color.setAlpha(150);
-		painter.setPen(QPen(color, 1.0, Qt::DashLine));
+		painter.setPen(QPen(QColor(255, 220, 60, 150), 1.0, Qt::DashLine));
 		painter.drawLine(toWidget(knifePath.back()), toWidget(knifeCursor));
 	}
 
-	// A point is gray when every segment touching it is
 	painter.setPen(Qt::NoPen);
-	const size_t segmentCount = knifePath.empty() ? 0 : knifePath.size() - 1 + (knifeHasCursor ? 1 : 0);
-	for (size_t i = 0; i < knifePath.size(); ++i) {
-		const bool before = i > 0, after = i < segmentCount;
-		const bool gray = (before || after) && (!before || blocked(i - 1)) && (!after || blocked(i));
-		painter.setBrush(gray ? blockedColor : cutColor);
-		painter.drawEllipse(toWidget(knifePath[i]), 4.0, 4.0);
-	}
+	painter.setBrush(QColor(255, 220, 60));
+	for (const Vec2f& p : knifePath) { painter.drawEllipse(toWidget(p), 4.0, 4.0); }
 
 	painter.setPen(QColor(255, 255, 255));
 	QString hint = "Knife: click to cut, Enter to confirm, Esc to cancel, X cut through: ";
 	hint += knifeCutThrough ? "on" : "off";
 	if (knifeOriginals.empty()) { hint += "   (select a mesh to cut)"; }
 	painter.drawText(QPointF(12.0, 20.0), hint);
-
-	if (anyBlocked) { drawKnifeNotSelectedHint(painter); }
-}
-
-void Viewport::drawKnifeNotSelectedHint(QPainter& painter) {
-	// A warning panel along the bottom edge, out of the way of the cut. It brings its own dark backing, so the
-	// red title reads on any background color, and red stays clear of the yellow cut line and green selection.
-	const QString title = "WARNING: Knife tool can't be used on current mesh as it is NOT selected";
-	const QString detail = "Press K to leave the knife tool, click the object to select it, then press K again to cut.";
-	const QColor warningColor(255, 85, 85);
-
-	const QFont detailFont = painter.font();
-	QFont titleFont = detailFont;
-	titleFont.setBold(true);
-	if (titleFont.pointSizeF() > 0.0) { titleFont.setPointSizeF(titleFont.pointSizeF() * 1.35); }
-	else if (titleFont.pixelSize() > 0) { titleFont.setPixelSize(static_cast<int>(titleFont.pixelSize() * 1.35)); }
-	const QFontMetricsF titleMetrics(titleFont);
-	const QFontMetricsF detailMetrics(detailFont);
-
-	const qreal pad = 14.0;
-	const qreal gap = 6.0;
-	const qreal textWidth = std::max(titleMetrics.horizontalAdvance(title), detailMetrics.horizontalAdvance(detail));
-	const qreal boxWidth = std::min(textWidth + 2.0 * pad, width() - 24.0);
-	const qreal boxHeight = titleMetrics.height() + gap + detailMetrics.height() + 2.0 * pad;
-	const QRectF box((width() - boxWidth) * 0.5, height() - boxHeight - 24.0, boxWidth, boxHeight);
-
-	painter.save();
-	painter.setRenderHint(QPainter::Antialiasing, true);
-	painter.setPen(QPen(warningColor, 2.0));
-	painter.setBrush(QColor(15, 15, 15, 230));
-	painter.drawRoundedRect(box, 6.0, 6.0);
-
-	const QRectF inner = box.adjusted(pad, pad, -pad, -pad);
-	painter.setPen(warningColor);
-	painter.setFont(titleFont);
-	painter.drawText(QRectF(inner.left(), inner.top(), inner.width(), titleMetrics.height()),
-		Qt::AlignHCenter | Qt::AlignVCenter, titleMetrics.elidedText(title, Qt::ElideRight, inner.width()));
-	painter.setFont(detailFont);
-	painter.setPen(QColor(235, 235, 235));
-	painter.drawText(QRectF(inner.left(), inner.top() + titleMetrics.height() + gap, inner.width(), detailMetrics.height()),
-		Qt::AlignHCenter | Qt::AlignVCenter, detailMetrics.elidedText(detail, Qt::ElideRight, inner.width()));
-	painter.restore();
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -2541,14 +2348,12 @@ void Viewport::handleLoopCutClick(const Vec2u& selectionIds) {
 		return;
 	}
 
-	touchMesh(meshId);
 	HalfEdgeMeshLoopCutter cutter(*scene[meshId]);
 	if (!cutter.Cut(edgeId, loopCutCount)) {
 		std::cout << "Loop cut rejected: " << cutter.error << std::endl;
 		return;
 	}
 
-	labelStep("Loop Cut");
 	std::cout << "Loop cut through edge " << edgeId << " on mesh " << meshId
 		<< " (" << loopCutCount << " cut" << (loopCutCount == 1 ? "" : "s") << ")" << std::endl;
 	loopCutClearPreview();
@@ -2597,291 +2402,6 @@ void Viewport::drawLoopCutOverlay(QPainter& painter) {
 	hint += QString::number(loopCutCount);
 	hint += ", Esc to leave";
 	painter.drawText(QPointF(12.0, 20.0), hint);
-}
-
-// ---------------------------------------------------------------------------------------------
-// Undo / Redo ---------------------------------------------------------------------------------
-// ---------------------------------------------------------------------------------------------
-
-void Viewport::beginStep(std::string label) {
-	if (stepDepth++ == 0 && !applyingHistory) {
-		pendingStep.begin(docRefs, std::move(label));
-	}
-}
-
-void Viewport::commitStep() {
-	if (stepDepth == 0) { return; }
-	if (--stepDepth > 0 || !pendingStep.isActive()) { return; }
-
-	std::unique_ptr<Command> cmd = pendingStep.commit(docRefs);
-	if (cmd) {
-		history.push(std::move(cmd));
-		emit historyChanged();
-	}
-}
-
-void Viewport::discardOpenStep() {
-	pendingStep.reset();
-	stepDepth = 0;
-	mouseStepOpen = false;
-}
-
-void Viewport::touchSelectedMeshes(bool fullCopy) {
-	if (!recording()) { return; }
-	for (const SelectionItem& item : selectionManager.getSelectedItems()) {
-		if (item.isReferenceImage() || item.meshId >= scene.MeshCount()) { continue; }
-		if (fullCopy) { touchMesh(item.meshId); }
-		else { touchVertexPositions(item.meshId); }
-	}
-}
-
-HalfEdgeMesh* Viewport::newMeshRecorded(std::string name) {
-	HalfEdgeMesh* mesh = scene.NewMesh(std::move(name));
-	if (recording()) {
-		pendingStep.recordStructural(std::make_unique<AddMeshCommand>(scene.MeshCount() - 1));
-	}
-	return mesh;
-}
-
-void Viewport::deleteMeshRecorded(uint meshId) {
-	if (meshId >= scene.MeshCount()) { return; }
-	if (!recording()) {
-		scene.DeleteMesh(meshId);
-		return;
-	}
-	// The command keeps the mesh, so nothing is copied and the pointer the step holds stays valid.
-	auto detached = scene.DetachMesh(meshId);
-	pendingStep.recordStructural(std::make_unique<DeleteMeshCommand>(
-		meshId, std::move(detached.first), std::move(detached.second)));
-}
-
-const char* Viewport::actionLabel(Action action) {
-	switch (action) {
-	case TRANSLATE_OUT:
-	case TRANSLATE_FREE:
-	case TRANSLATE_AXIS:
-	case TRANSLATE_EDGE: return "Move";
-	case SCALE: return "Scale";
-	case ROTATE: return "Rotate";
-	case EXTRUDE: return "Extrude";
-	case BEVEL: return "Bevel";
-	case MERGE: return "Merge Vertices";
-	case COLLAPSE: return "Collapse Edge";
-	case DISSOLVE: return "Dissolve Edge";
-	case LOOPCUT: return "Loop Cut";
-	case INSET: return "Inset";
-	case ROOF_EXTRUDE: return "Roof Extrude";
-	default: return "Select";
-	}
-}
-
-void Viewport::openMouseStep() {
-	if (mouseStepOpen) { return; }
-	beginStep(actionLabel(actionParams.action));
-	mouseStepOpen = true;
-
-	// Capture what the drag may change before it starts. Object transforms, selection and
-	// reference images are always captured; meshes only when this action edits them.
-	const bool objects = selectionManager.getActiveElement() == OBJECT;
-	switch (actionParams.action) {
-	case BEVEL:
-	case EXTRUDE:
-	case INSET:
-	case ROOF_EXTRUDE:
-		touchSelectedMeshes(true); // topology changes, even in object mode
-		break;
-	case TRANSLATE_OUT:
-	case TRANSLATE_FREE:
-	case TRANSLATE_AXIS:
-	case TRANSLATE_EDGE:
-		if (!objects) { touchSelectedMeshes(false); } // components only move
-		break;
-	// AI generated for world scaling.
-	case SCALE:
-		// World scaling can shear a rotated object, so it edits mesh vertices too.
-		if (!objects || !localScale) { touchSelectedMeshes(false); }
-		break;
-	default:
-		break; // click tools capture their mesh right before they change it
-	}
-}
-
-void Viewport::closeMouseStep() {
-	if (!mouseStepOpen) { return; }
-	mouseStepOpen = false;
-	commitStep();
-}
-
-void Viewport::cancelExtrudeStage() {
-	makeCurrent();
-	if (mouseStepOpen && stepDepth == 1 && pendingStep.isActive()) {
-		pendingStep.rollback(docRefs);
-	}
-	discardOpenStep();
-	actionParams.stage = 0;
-	actionParams.ClearActionDirs();
-	actionParams.ClearElements();
-	refreshAfterHistory();
-}
-
-void Viewport::clearHistory() {
-	history.clear();
-	emit historyChanged();
-}
-
-void Viewport::stepHistory(bool backwards) {
-	// A drag owns the document until it is released.
-	if (leftButtonDown) { return; }
-
-	// Undo/redo in the middle of an action cancels the action instead, like Esc.
-	if (knifeSession && !knifePath.empty()) {
-		knifeCancel();
-		return;
-	}
-	if (actionParams.action == EXTRUDE && actionParams.stage == 1) {
-		cancelExtrudeStage();
-		return;
-	}
-	if (stepDepth > 0) { return; }
-
-	makeCurrent();
-	applyingHistory = true;
-	const bool changed = backwards ? history.undo(docRefs) : history.redo(docRefs);
-	if (changed) { refreshAfterHistory(); }
-	applyingHistory = false;
-	emit historyChanged();
-}
-
-void Viewport::sanitizeSelection() {
-	// Ids are restored as they were saved; drop any that no longer exist so the renderer and
-	// the panels never index past the end of a mesh.
-	SelectionState state = selectionManager.getState();
-	const size_t before = state.items.size();
-	state.items.erase(std::remove_if(state.items.begin(), state.items.end(), [&](const SelectionItem& item) {
-		if (item.isReferenceImage()) { return scene.FindReferenceImage(item.componentId) == nullptr; }
-		if (item.meshId >= scene.MeshCount()) { return true; }
-		const HalfEdgeMesh* mesh = scene[item.meshId];
-		switch (state.activeElement) {
-		case VERTEX: return item.componentId >= mesh->VertexCount();
-		case EDGE: return item.componentId >= mesh->EdgeCount();
-		case FACE: return item.componentId >= mesh->FaceCount();
-		default: return false;
-		}
-	}), state.items.end());
-	if (state.items.size() != before) { selectionManager.setState(state); }
-}
-
-void Viewport::syncReferenceTextures() {
-	// A deleted image's texture is released on delete, so an image that undo brings back is
-	// uploaded again from its file.
-	for (const ReferenceImage& reference : scene.ReferenceImages()) {
-		if (reference.isNull() || referenceTextureIndices.count(reference.id)) { continue; }
-		QImage image(QString::fromStdString(reference.sourcePath));
-		if (image.isNull()) { continue; }
-		image = image.convertToFormat(QImage::Format_RGBA8888);
-		image.flip();
-		makeCurrent();
-		referenceTextureIndices[reference.id] = imageRenderer.AddTexture(
-			image.constBits(), static_cast<uint>(image.width()),
-			static_cast<uint>(image.height()), GL_RGBA);
-	}
-}
-
-void Viewport::applyDisplaySettings() {
-	const DisplaySettings& d = displaySettings;
-	if (renderer.Initialized()) {
-		makeCurrent();
-		renderer.FaceColor<true>(d.faceColor);
-		renderer.EdgeColor<true>(d.edgeColor);
-		renderer.VertexColor<true>(d.vertexColor);
-		renderer.BackgroundColor<true>(d.backgroundColor);
-		renderer.SelectColor<true>(d.selectColor);
-		renderer.HoverColor<true>(d.hoverColor);
-		// These bind a shader program, so they need GL. initializeGL applies them once it's ready.
-		renderer.SetEdgeRadius(d.edgeRadius);
-		renderer.SetVertexScale(d.vertexScale);
-	}
-	else {
-		renderer.FaceColor<false>(d.faceColor);
-		renderer.EdgeColor<false>(d.edgeColor);
-		renderer.VertexColor<false>(d.vertexColor);
-		renderer.BackgroundColor<false>(d.backgroundColor);
-		renderer.SelectColor<false>(d.selectColor);
-		renderer.HoverColor<false>(d.hoverColor);
-	}
-	renderer.SetMeshShader(d.meshShader == 1 ? MeshShader::PIXEL : MeshShader::DEFAULT);
-	renderer.ShowSurfaces(d.surfacesVisible);
-	renderer.ShowEdges(d.edgesVisible);
-	renderer.ShowGrid(d.gridVisible);
-	renderer.ShowVertices(d.verticesAlwaysVisible || selectionManager.getActiveElement() == VERTEX);
-}
-
-void Viewport::refreshAfterHistory() {
-	// Commands only change data. Everything derived from it is rebuilt here.
-	sanitizeSelection();
-
-	// Tool state that referred to the old document.
-	mergeFirstVertex.reset();
-	loopCutClearPreview();
-	edgeDragEdges.clear();
-	edgeDragDistances.clear();
-	hoveredSelectionIds = Vec3u(MAX_UINT, MAX_UINT, MAX_UINT);
-	hoveredGizmoAxis = MAX_UINT;
-	draggingGizmo = false;
-	draggedGizmoAxis = MAX_UINT;
-	draggedRotationAxis = Vec3f(0.0f);
-
-	syncReferenceTextures();
-	applyDisplaySettings();
-
-	// Element mode may have changed with the selection.
-	const Element element = selectionManager.getActiveElement();
-	const int button = element == VERTEX ? 0 : element == EDGE ? 1 : element == FACE ? 2 : 3;
-	elementButtons[button]->setChecked(true);
-
-	bool toolFits = true;
-	switch (actionParams.action) {
-	case MERGE:
-	case TRANSLATE_EDGE: toolFits = element == VERTEX; break;
-	case COLLAPSE:
-	case DISSOLVE:
-	case LOOPCUT: toolFits = element == EDGE; break;
-	case TRANSLATE_OUT: toolFits = element != OBJECT; break;
-	case ROTATE: toolFits = element == OBJECT; break;
-	case SCALE: toolFits = element != VERTEX; break;
-	default: break;
-	}
-	if (!toolFits) {
-		// Switching with setAction would clear the selection that was just restored.
-		actionParams.action = SELECT;
-		actionParams.stage = 0;
-		actionParams.ClearActionDirs();
-		actionParams.ClearElements();
-		enableAllElements();
-		emit toolReset();
-	}
-
-	// The knife's before-copies must match the restored meshes.
-	if (knifeSession) { knifeBegin(); }
-
-	makeCurrent();
-	renderer.UpdateGeometry();
-	renderer.UpdateTransforms();
-	renderer.UpdateSelection(selectionManager);
-	renderer.ClearHover();
-	updateGizmos();
-	update();
-
-	emit meshCountChanged(scene.MeshCount());
-	emit elementChanged(element);
-	emit selectionChanged(-1);
-	for (const SelectionItem& item : selectionManager.getSelectedItems()) {
-		if (!item.isReferenceImage() && item.meshId < scene.MeshCount()) {
-			emit selectionChanged(static_cast<int>(item.meshId));
-		}
-	}
-	emitSelectionChanged();
-	emit displaySettingsChanged();
 }
 
 int Viewport::getMeshCount() {

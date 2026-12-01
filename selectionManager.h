@@ -17,18 +17,11 @@ enum class SelectionTargetType : uint8_t {
 struct SelectionItem {
 	uint meshId;
 	uint componentId;
-	SelectionTargetType targetType = SelectionTargetType::Mesh;
 
-	static SelectionItem ReferenceImage(uint imageId) {
-		return { MAX_UINT, imageId, SelectionTargetType::ReferenceImage };
-	}
-
-	bool isReferenceImage() const { return targetType == SelectionTargetType::ReferenceImage; }
-	bool isValid() const { return isReferenceImage() ? componentId != MAX_UINT : meshId != MAX_UINT; }
-	uint objectId() const { return isReferenceImage() ? componentId : meshId; }
+	bool isValid() const { return componentId != MAX_UINT && meshId != MAX_UINT; }
 
 	bool operator==(const SelectionItem& other) const {
-		return meshId == other.meshId && componentId == other.componentId && targetType == other.targetType;
+		return meshId == other.meshId && componentId == other.componentId;
 	}
 };
 
@@ -36,32 +29,21 @@ template<>
 struct std::hash<SelectionItem> {
 	size_t operator()(const SelectionItem& item) const noexcept {
 		size_t value = std::hash<uint64_t>{}(packUints(item.meshId, item.componentId));
-		combineHash(value, std::hash<uint8_t>{}(static_cast<uint8_t>(item.targetType)));
 		return value;
 	}
 };
 
-/// <summary>
-/// The undoable part of a selection: element mode plus the selected items in order (the first
-/// item is the "primary" one the panels show). Additive flags are input state, not document state.
-/// </summary>
-struct SelectionState {
-	Element activeElement = OBJECT;
-	std::vector<SelectionItem> items;
-
-	bool operator==(const SelectionState& other) const {
-		return activeElement == other.activeElement && items == other.items;
-	}
-	bool operator!=(const SelectionState& other) const { return !(*this == other); }
-};
+// must be power of 2 and absolutely cannot be larger than 256
+#define MAX_REFERENCE_IMAGES 16
 
 class SelectionManager {
 private:
 	Element activeElement;
 	std::unordered_map<uint, uint> meshMap;
-	std::unordered_map<uint64_t, uint> objectMap;
 	std::unordered_map<SelectionItem, uint> itemMap;
 	std::vector<SelectionItem> selectedItems;
+	uint8_t imgBuf[MAX_REFERENCE_IMAGES / 8];
+	uint8_t imgCount = 0;
 
 	bool additive = false;
 	// Should override additive so that always adding to selection in this mode.
@@ -76,17 +58,9 @@ private:
 		itemMap.erase(item);
 		selectedItems.pop_back();
 
-		const uint64_t objectKey = packUints(static_cast<uint>(item.targetType), item.objectId());
-		uint objectItemCount = --objectMap[objectKey];
-		if (objectItemCount == 0) {
-			objectMap.erase(objectKey);
-		}
-
-		if (!item.isReferenceImage()) {
-			uint meshItemCount = --meshMap[item.meshId];
-			if (meshItemCount == 0) {
-				meshMap.erase(item.meshId);
-			}
+		uint meshItemCount = --meshMap[item.meshId];
+		if (meshItemCount == 0) {
+			meshMap.erase(item.meshId);
 		}
 	}
 
@@ -95,24 +69,56 @@ private:
 
 		itemMap[item] = selectedItems.size();
 		selectedItems.push_back(item);
-		++objectMap[packUints(static_cast<uint>(item.targetType), item.objectId())];
 
-		if (!item.isReferenceImage()) {
-			if (meshMap.count(item.meshId)) {
-				++meshMap[item.meshId];
-			}
-			else {
-				meshMap[item.meshId] = 1;
-			}
+		if (meshMap.count(item.meshId)) {
+			++meshMap[item.meshId];
+		}
+		else {
+			meshMap[item.meshId] = 1;
 		}
 	}
+
+	bool getImage(uint8_t img) const {
+		if (img > MAX_REFERENCE_IMAGES / 8) { return false; }
+		uint8_t index = img / 8;
+		uint8_t bit = img % 8;
+		return (imgBuf[index] >> bit) & 1;
+	}
+
+	bool setImage(uint8_t img) {
+		if (img > MAX_REFERENCE_IMAGES / 8) { return false; }
+		uint8_t index = img / 8;
+		uint8_t bit = img % 8;
+
+		if ((imgBuf[index] >> bit) & 1) { return false; }
+		++imgCount;
+
+		imgBuf[index] |= (1 << bit);
+		return true;
+	}
+
+	bool resetImage(uint8_t img) {
+		if (img > MAX_REFERENCE_IMAGES / 8) { return false; }
+		uint8_t index = img / 8;
+		uint8_t bit = img % 8;
+
+		if (!((imgBuf[index] >> bit) & 1)) { return false; }
+		--imgCount;
+
+		imgBuf[index] &= ~(1 << bit);
+		return true;
+	}
+
+	SelectionItem lastSelected = { MAX_UINT, MAX_UINT };
 
 public:
 	/// <summary>
 	/// Constructor
 	/// </summary>
 	/// <param name="defaultType"> The default element type to select. </param>
-	SelectionManager(Element defaultType = OBJECT) : activeElement(defaultType) {}
+	SelectionManager(Element defaultType = OBJECT) : activeElement(defaultType) {
+		for (uint8_t i = 0; i < MAX_REFERENCE_IMAGES / 2; ++i) { imgBuf[i] = 0; }
+	}
 
 	/// <summary>
 	/// Returns the current element type that is selectable.
@@ -278,29 +284,14 @@ public:
 	bool isAdditiveMode() const { return additiveMode; }
 	void setAdditiveMode(bool additiveMode) { this->additiveMode = additiveMode; }
 
-	/// <returns>A copy of the element mode and selected items.</returns>
-	SelectionState getState() const { return { activeElement, selectedItems }; }
-
-	/// <summary>
-	/// Replaces the element mode and selection with a saved state. Ids are restored as-is;
-	/// callers that changed the scene must restore the matching geometry too.
-	/// </summary>
-	void setState(const SelectionState& state) {
-		activeElement = state.activeElement;
-		clearSelection();
-		for (const SelectionItem& item : state.items) {
-			if (!itemMap.count(item)) { addItem(item); }
-		}
-	}
-
 	/// <summary>
 	/// Clears the list of selected items.
 	/// </summary>
 	void clearSelection() {
 		itemMap.clear();
 		meshMap.clear();
-		objectMap.clear();
 		selectedItems.clear();
+		for (uint i = 0; i < MAX_REFERENCE_IMAGES / 2; ++i) { imgBuf[i] = 0; }
 	}
 
 	/// <summary>
@@ -317,10 +308,8 @@ public:
 		return true;
 	}
 
-	bool selectReferenceImage(uint imageId) {
-		if (activeElement != OBJECT || objectMap.count(packUints(static_cast<uint>(SelectionTargetType::ReferenceImage), imageId))) { return false; }
-		addItem(SelectionItem::ReferenceImage(imageId));
-		return true;
+	bool selectReferenceImage(uint8_t imageId) {
+		return setImage(imageId);
 	}
 
 	/// <summary>
@@ -329,7 +318,7 @@ public:
 	/// <param name="item"> A selection item at a point. </param>
 	/// <param name="additive"> If the selection is additive or single. </param>
 	bool processSelection(const SelectionItem& item) {
-		if (!item.isValid() || (item.isReferenceImage() && activeElement != OBJECT)) {
+		if (!item.isValid()) {
 			return false;
 		}
 		const bool effectiveAdditive = isAdditive();
@@ -348,8 +337,46 @@ public:
 		return true;
 	}
 
+	bool processImageSelection(uint8_t img) {
+		if (resetImage(img)) {
+			return false;
+		}
+
+		if (!isAdditive()) {
+			for (uint8_t i = 0; i < MAX_REFERENCE_IMAGES / 8; ++i) { imgBuf[i] = 0; }
+		}
+
+		setImage(img);
+		return true;
+	}
+
+	bool Select(const SelectionItem& item) {
+		if (!item.isValid()) { return false; }
+
+		if (itemMap.count(item)) { lastSelected = { MAX_UINT, MAX_UINT }; return false; }
+
+		if (!isAdditive()) { clearSelection(); }
+
+		addItem(item);
+		lastSelected = item;
+
+		return true;
+	}
+
+	bool Deselect(const SelectionItem& item) {
+		if (!item.isValid()) { return false; }
+
+		if (!itemMap.count(item)) { return false; }
+
+		if (lastSelected == item) { return false; }
+
+		deleteItem(item);
+
+		return true;
+	}
+
 	void addSelection(const SelectionItem& item) {
-		if (item.isValid() && !(item.isReferenceImage() && activeElement != OBJECT) && !itemMap.count(item)) { addItem(item); }
+		if(!itemMap.count(item)){ addItem(item); }
 	}
 
 	uint itemCount() { return (uint) selectedItems.size(); }
@@ -362,17 +389,43 @@ public:
 	}
 
 	uint meshCount() const { return uint(meshMap.size()); }
-	uint objectCount() const { return static_cast<uint>(objectMap.size()); }
 
 	/// <param name="meshId"> Id of the mesh being queried </param>
 	/// <returns> True if contained false otherwise. </returns>
 	bool hasSelectedMesh(uint meshId) const { return meshMap.count(meshId); }
 
-	bool hasSelectedReferenceImage(uint imageId) const {
-		return objectMap.count(packUints(static_cast<uint>(SelectionTargetType::ReferenceImage), imageId));
+	bool hasSelectedReferenceImage(uint8_t imageId) const {
+		return getImage(imageId);
 	}
 
 	bool isSelected(uint meshId, uint elementId) const { return itemMap.count({ meshId, elementId }); }
+
+	uint8_t image(uint8_t index) const {
+		uint8_t currIndex = 0;
+		for (uint8_t i = 0; i < MAX_REFERENCE_IMAGES / 8; ++i) {
+			uint8_t base = i * 8;
+			for (uint8_t bit = 0; bit < 8; ++bit) {
+				uint8_t mask = 1 << bit;
+				if (imgBuf[i] & mask) {
+					if (currIndex == index) { return base + bit; }
+					else { ++currIndex; }
+				}
+			}
+		}
+	}
+
+	template <typename Callback>
+	void forEachImage(Callback func) const {
+		for (uint8_t i = 0; i < MAX_REFERENCE_IMAGES / 8; ++i) {
+			uint8_t base = i * 8;
+			for (uint8_t bit = 0; bit < 8; ++bit) {
+				uint8_t mask = 1 << bit;
+				if (imgBuf[i] & mask) { 
+					if (!func(base + bit)) { return; }; 
+				}
+			}
+		}
+	}
 };
 
 #endif

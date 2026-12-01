@@ -169,9 +169,9 @@ class ImageRenderer {
 	// Uniforms for visual and pick pass respectively.
 	enum Uniform : int {
 		TEX = 0, SCALE = 1, POS = 2, ROTATION = 3, IMAGE_ASPECT = 4,
-		MVP = 5, OPACITY = 6, SELECTION_COLOR = 7, SELECTED = 8, PLANE_X = 9, PLANE_Y = 10 // AI modified for world scaling.
+		MVP = 5, OPACITY = 6, SELECTION_COLOR = 7, SELECTED = 8
 	};
-	enum PickUniform : int { PICK_SCALE = 0, PICK_POS = 1, PICK_ROTATION = 2, PICK_IMAGE_ASPECT = 3, PICK_MVP = 4, PICK_ID = 5, PICK_PLANE_X = 6, PICK_PLANE_Y = 7 }; // AI modified for world scaling.
+	enum PickUniform : int { PICK_SCALE = 0, PICK_POS = 1, PICK_ROTATION = 2, PICK_IMAGE_ASPECT = 3, PICK_MVP = 4, PICK_ID = 5 };
 
 	/// <summary>
 	/// Create or resize buffer for reference image picking.
@@ -265,9 +265,6 @@ public:
 		prog.RegisterUniform(OPACITY, "opacity");
 		prog.RegisterUniform(SELECTION_COLOR, "selectionColor");
 		prog.RegisterUniform(SELECTED, "selected");
-		// AI generated for world scaling.
-		prog.RegisterUniform(PLANE_X, "planeX");
-		prog.RegisterUniform(PLANE_Y, "planeY");
 
 		prog.SetUniform(TEX, texBindPt);
 
@@ -279,9 +276,6 @@ public:
 		pickProg.RegisterUniform(PICK_IMAGE_ASPECT, "imageAspect");
 		pickProg.RegisterUniform(PICK_MVP, "mvp");
 		pickProg.RegisterUniform(PICK_ID, "imageId");
-		// AI generated for world scaling.
-		pickProg.RegisterUniform(PICK_PLANE_X, "planeX");
-		pickProg.RegisterUniform(PICK_PLANE_Y, "planeY");
 
 		glActiveTexture(GL_TEXTURE0);
 
@@ -330,8 +324,7 @@ public:
 	/// <param name="selectionColor"></param>
 	/// <param name="textureIndex"></param>
 	void DrawVisible(const Vec3f& pos, const Vec3f& rotation, const Vec3f& scale, float opacity,
-		bool selected, const Vec3f& selectionColor, uint textureIndex,
-		const Vec3f& planeX, const Vec3f& planeY) { // AI modified for world scaling.
+		bool selected, const Vec3f& selectionColor, uint textureIndex) {
 		// Check for invalid texture.
 		if (textureIndex >= textures.size()) return;
 
@@ -345,9 +338,6 @@ public:
 		prog.SetUniform(POS, pos.x, pos.y, pos.z);
 		prog.SetUniform(SCALE, scale.x, scale.y, scale.z);
 		prog.SetUniform(ROTATION, rotation.x, rotation.y, rotation.z);
-		// AI generated for world scaling.
-		prog.SetUniform3(PLANE_X, &planeX.x);
-		prog.SetUniform3(PLANE_Y, &planeY.x);
 		prog.SetUniform(IMAGE_ASPECT, textures[textureIndex].aspect);
 		prog.SetUniform(OPACITY, opacity);
 		prog.SetUniform3(SELECTION_COLOR, &selectionColor.x);
@@ -402,8 +392,7 @@ public:
 	/// <param name="scale"></param>
 	/// <param name="imageId"> Image ID from scene. </param>
 	/// <param name="textureIndex"> Index for texture in the texture vector. </param>
-	void DrawPick(const Vec3f& pos, const Vec3f& rotation, const Vec3f& scale, uint imageId, uint textureIndex,
-		const Vec3f& planeX, const Vec3f& planeY) { // AI modified for world scaling.
+	void DrawPick(const Vec3f& pos, const Vec3f& rotation, const Vec3f& scale, uint imageId, uint textureIndex) {
 		// Check valid texture and buffer.
 		if (pickFbo == 0 || textureIndex >= textures.size()) return;
 
@@ -414,9 +403,6 @@ public:
 		pickProg.SetUniform(PICK_POS, pos.x, pos.y, pos.z);
 		pickProg.SetUniform(PICK_SCALE, scale.x, scale.y, scale.z);
 		pickProg.SetUniform(PICK_ROTATION, rotation.x, rotation.y, rotation.z);
-		// AI generated for world scaling.
-		pickProg.SetUniform3(PICK_PLANE_X, &planeX.x);
-		pickProg.SetUniform3(PICK_PLANE_Y, &planeY.x);
 		pickProg.SetUniform(PICK_IMAGE_ASPECT, textures[textureIndex].aspect);
 		pickProg.SetUniform(PICK_ID, imageId);
 
@@ -453,7 +439,7 @@ public:
 	/// <param name="height"></param>
 	void Draw(const Vec3f& pos, const Vec3f& rotation, const Vec3f& scale, float opacity, bool selected,
 		const Vec3f& selectionColor, uint textureIndex,
-		GLuint defaultFramebuffer, int width, int height, const Vec3f& planeX, const Vec3f& planeY) { // AI modified for world scaling.
+		GLuint defaultFramebuffer, int width, int height) {
 		// Check valid size and texture.
 		if (width <= 0 || height <= 0 || textureIndex >= textures.size()) return;
 
@@ -464,7 +450,7 @@ public:
 		glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
 		glDepthMask(GL_TRUE);
-		DrawVisible(pos, rotation, scale, opacity, selected, selectionColor, textureIndex, planeX, planeY); // AI modified for world scaling.
+		DrawVisible(pos, rotation, scale, opacity, selected, selectionColor, textureIndex);
 		glDepthMask(GL_TRUE);
 		glDisable(GL_BLEND);
 
@@ -785,11 +771,6 @@ public:
 	}
 };
 
-enum class MeshShader : uint {
-	DEFAULT = 0,
-	PIXEL = 1
-};
-
 class ABC3DRenderer {
 
 	struct Renderers {
@@ -827,8 +808,7 @@ class ABC3DRenderer {
 
 	struct Programs {
 		GLSLProgram mesh;
-		GLSLProgram defaultShade;
-		GLSLProgram pixelShade;
+		GLSLProgram shade;
 	} prog;
 
 	struct FrameBuffer {
@@ -920,7 +900,6 @@ class ABC3DRenderer {
 	} blends;
 
 	bool initialized = false;
-	MeshShader meshShader = MeshShader::DEFAULT;
 	// AI-generated code: Tracks temporary view/projection overrides used by simple mode.
 	bool customViewProjection = false;
 	uint meshVertDrawCount;
@@ -977,16 +956,6 @@ private:
 
 	void UpdateProjectionUniforms();
 	void UpdateViewUniforms();
-	bool InitializeShadeProgram(GLSLProgram& program, const char* fragmentShaderPath);
-	GLSLProgram& ShadeProgram() {
-		return meshShader == MeshShader::PIXEL ? prog.pixelShade : prog.defaultShade;
-	}
-	void SetShadeUniform3(int uniform, const float* data, int count = 1) {
-		prog.defaultShade.Bind();
-		prog.defaultShade.SetUniform3(uniform, data, count);
-		prog.pixelShade.Bind();
-		prog.pixelShade.SetUniform3(uniform, data, count);
-	}
 
 public:
 // ---------------------------------------------------------------------------------------------
@@ -1045,7 +1014,6 @@ public:
 
 	bool Initialized() { return initialized; }
 	const Vec3f& SelectionColor() const { return blends.select; }
-	void SetMeshShader(MeshShader shader) { meshShader = shader; }
 
 	void mouseDrag(const Vec2f& drag) {
 		if (cam.type == ORBIT) { cam.orbit.mouseDrag(drag); }
@@ -1059,9 +1027,9 @@ public:
 		update.camera = true;
 	}
 
-	void keyPress(Axis button) {
-		if (cam.type == ORBIT) { cam.orbit.keyPress(button); }
-		else { cam.free.keyPress(button); }
+	void keyPress(Axis axis) {
+		if (cam.type == ORBIT) { cam.orbit.keyPress(axis); }
+		else { cam.free.keyPress(axis); }
 		update.camera = true;
 	}
 
@@ -1251,7 +1219,8 @@ public:
 	void FaceColor(const Vec3f& clr) {
 		colors.faces = clr; 
 		if constexpr (uploadUniform) {
-			SetShadeUniform3(BaseColors::FACES, &colors.faces.x);
+			prog.shade.Bind();
+			prog.shade.SetUniform3(BaseColors::FACES, &colors.faces.x);
 		}
 	}
 
@@ -1259,7 +1228,8 @@ public:
 	void EdgeColor(const Vec3f& clr) {
 		colors.edges = clr;
 		if constexpr (uploadUniform) {
-			SetShadeUniform3(BaseColors::EDGES, &colors.edges.x);
+			prog.shade.Bind();
+			prog.shade.SetUniform3(BaseColors::EDGES, &colors.edges.x);
 		}
 	}
 
@@ -1267,7 +1237,8 @@ public:
 	void VertexColor(const Vec3f& clr) {
 		colors.verts = clr;
 		if constexpr (uploadUniform) {
-			SetShadeUniform3(BaseColors::VERTICES, &colors.verts.x);
+			prog.shade.Bind();
+			prog.shade.SetUniform3(BaseColors::VERTICES, &colors.verts.x);
 		}
 	}
 
@@ -1275,7 +1246,8 @@ public:
 	void BackgroundColor(const Vec3f& clr) {
 		colors.background = clr; 
 		if constexpr (uploadUniform) {
-			SetShadeUniform3(BaseColors::BACKGROUND, &colors.background.x);
+			prog.shade.Bind();
+			prog.shade.SetUniform3(BaseColors::BACKGROUND, &colors.background.x);
 		}
 	}
 
@@ -1283,7 +1255,8 @@ public:
 	void SelectColor(const Vec3f& clr) {
 		blends.select = clr; 
 		if constexpr (uploadUniform) {
-			SetShadeUniform3(BlendColors::SELECT + 5, &blends.select.x);
+			prog.shade.Bind();
+			prog.shade.SetUniform3(BlendColors::SELECT + 5, &blends.select.x);
 		}
 	}
 
@@ -1291,7 +1264,8 @@ public:
 	void HoverColor(const Vec3f& clr) {
 		blends.hover = clr;
 		if constexpr (uploadUniform) {
-			SetShadeUniform3(BlendColors::HOVER + 5, &blends.hover.x);
+			prog.shade.Bind();
+			prog.shade.SetUniform3(BlendColors::HOVER + 5, &blends.hover.x);
 		}
 	}
 
@@ -1299,7 +1273,8 @@ public:
 	void SelectHoverColor(const Vec3f& clr) {
 		blends.both = clr;
 		if constexpr (uploadUniform) {
-			SetShadeUniform3(BlendColors::BOTH + 5, &blends.both.x);
+			prog.shade.Bind();
+			prog.shade.SetUniform3(BlendColors::BOTH + 5, &blends.both.x);
 		}
 	}
 

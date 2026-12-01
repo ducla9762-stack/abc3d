@@ -7,7 +7,6 @@
 #include <optional>
 #include <unordered_map>
 #include <algorithm>
-#include <chrono>
 
 #include <QOpenGLWidget>
 #include <QOpenGLContext>
@@ -18,7 +17,6 @@
 #include <QImage>
 #include <QPainter>
 #include <QMessageBox>
-#include <QGuiApplication>
 
 #include <QtGamepadLegacy/QGamepad>
 #include <QtGamepadLegacy/QGamepadManager>
@@ -34,9 +32,6 @@
 #include "MeshBeveler.h"
 #include "MeshKnife.h"
 #include "MeshLoopCut.h"
-#include "MeshDecimator.h"
-#include "undoHistory.h"
-#include "sceneCommands.h"
 #include "StraightSkeleton.h"
 
 inline bool initGlew = true;
@@ -142,12 +137,6 @@ signals:
 	void elementChanged(Element element);
 	void meshCountChanged(uint meshCount);
 	void selectionChanged(int index);
-	/// <summary>Undo/redo availability or labels changed.</summary>
-	void historyChanged();
-	/// <summary>Display settings changed without the panel widgets (undo/redo, opening a scene).</summary>
-	void displaySettingsChanged();
-	/// <summary>Undo/redo restored an element mode the active tool can't use, so the tool became Select.</summary>
-	void toolReset();
 	// AI-generated code: Keeps the main-window mode actions synchronized with the viewport.
 	void simpleModeChanged(bool enabled);
 	void orbitCameraActivated();
@@ -170,32 +159,7 @@ public:
 	void cycleNext();
 	void controllerToMousePress(QMouseEvent* event);
 	void controllerToMouseRelease(QMouseEvent* event);
-	void controllerToMouseDrag(const Vec2f& pos);
 	void controllerToMouseDoubleClick(QMouseEvent* event);
-	void controllerToContextMenu(QContextMenuEvent* event);
-	CameraType getCameraMode();
-
-	struct DecimateEstimate {
-		uint objects = 0;
-		uint triangles = 0;
-		double work = 0.0;    // HalfEdgeMeshDecimator::EstimateWork summed over the objects
-		double seconds = 0.0;
-	};
-
-	/// <summary>What decimateSelection(percent) would process, and roughly how long it would take.</summary>
-	DecimateEstimate estimateDecimate(int percent) const {
-		DecimateEstimate estimate;
-		if (selectionManager.getActiveElement() != OBJECT) { return estimate; }
-		for (const SelectionItem& item : selectionManager.getSelectedItems()) {
-			if (item.meshId >= scene.MeshCount()) { continue; } // also skips reference images
-			const uint triangles = HalfEdgeMeshDecimator::TriangleCount(*scene[item.meshId]);
-			++estimate.objects;
-			estimate.triangles += triangles;
-			estimate.work += HalfEdgeMeshDecimator::EstimateWork(triangles, float(percent) / 100.0f);
-		}
-		estimate.seconds = estimate.work * decimateSecondsPerWork;
-		return estimate;
-	}
 
 private:
 
@@ -226,15 +190,13 @@ private:
 	IconRenderer iconRenderer;
 	ImageRenderer imageRenderer;
 	Scene scene;
-	// Seconds per HalfEdgeMeshDecimator::EstimateWork unit, replaced by the measured rate after each long enough
-	// decimate so estimates fit this machine and build (Debug is much slower than the Release default)
-	double decimateSecondsPerWork = HalfEdgeMeshDecimator::SecondsPerWorkUnit;
-	HalfEdgeMeshBeveler* beveler = nullptr;
+	HalfEdgeMeshBeveler* beveler;
 #ifdef CGAL_AVAILABLE
 	InsetBuilder* insetter;
 #endif
 	MouseTracker mouseAction;
 	ActionParams actionParams;
+	bool verticesAlwaysVisible = false;
 	bool showPivot = false;
 	float pivotScale = 0.05f;
 	Vec2f menuPos;
@@ -263,69 +225,6 @@ private:
 	std::unordered_map<SelectionItem, float> edgeDragDistances;
 
 // ---------------------------------------------------------------------------------------------
-// Undo / Redo ---------------------------------------------------------------------------------
-// ---------------------------------------------------------------------------------------------
-
-	// Display settings live here (the renderer only has setters for most of them) so a step can
-	// tell what a setting was before it changed. Every Set* slot writes here, then to the renderer.
-	DisplaySettings displaySettings;
-	DocumentRefs docRefs{ scene, selectionManager, displaySettings };
-	UndoHistory history;
-
-	// The step being recorded. Steps nest: only the outermost begin/commit pair records, so a slot
-	// that is called from inside a mouse action becomes part of that action's step.
-	DocumentTransaction pendingStep;
-	int stepDepth = 0;
-	// Set while undo/redo restores the document, so nothing that echoes back records a step.
-	bool applyingHistory = false;
-	// A mouse action's step is open from the left press to its commit point (usually the release).
-	bool mouseStepOpen = false;
-	bool leftButtonDown = false;
-
-	// Opens a step for the rest of the enclosing scope.
-	struct StepScope {
-		Viewport* viewport;
-		StepScope(Viewport* viewport, std::string label) : viewport(viewport) { viewport->beginStep(std::move(label)); }
-		~StepScope() { viewport->commitStep(); }
-		StepScope(const StepScope&) = delete;
-		StepScope& operator=(const StepScope&) = delete;
-	};
-
-	void beginStep(std::string label);
-	void commitStep();
-	bool recording() const { return stepDepth > 0 && pendingStep.isActive() && !applyingHistory; }
-	void labelStep(const char* label) { if (recording()) { pendingStep.setLabel(label); } }
-	// Capture a mesh's before-state ahead of an edit: a full copy for topology changes,
-	// positions only for edits that just move vertices.
-	void touchMesh(uint meshId) { if (recording()) { pendingStep.touchMesh(docRefs, meshId); } }
-	void touchVertexPositions(uint meshId) { if (recording()) { pendingStep.touchVertexPositions(docRefs, meshId); } }
-	void touchSelectedMeshes(bool fullCopy);
-	// Mesh adds and deletes go through these so the step can put them back exactly.
-	HalfEdgeMesh* newMeshRecorded(std::string name);
-	void deleteMeshRecorded(uint meshId);
-
-	static const char* actionLabel(Action action);
-	void openMouseStep();
-	void closeMouseStep();
-	// Edge/vertex extrude waiting for its second click: put the mesh back and record nothing.
-	void cancelExtrudeStage();
-	// Drops an open step without restoring anything (the document is about to be replaced).
-	void discardOpenStep();
-
-	void stepHistory(bool backwards);
-	void refreshAfterHistory();
-	void sanitizeSelection();
-	void syncReferenceTextures();
-	void applyDisplaySettings();
-	template<typename F>
-	void changeDisplay(const char* label, F&& change) {
-		StepScope step(this, label);
-		change(displaySettings);
-		applyDisplaySettings();
-		update();
-	}
-
-// ---------------------------------------------------------------------------------------------
 // Knife ---------------------------------------------------------------------------------------
 // ---------------------------------------------------------------------------------------------
 
@@ -338,11 +237,6 @@ private:
 	Vec2f knifeCursor = Vec2f(0.0f);
 	std::vector<std::pair<uint, HalfEdgeMesh>> knifeOriginals; // selected meshes as they were before the cut
 	KnifeOccluders knifeOccluders; // every mesh in the scene, before the cut
-	KnifeScreenCover knifeUnselected; // meshes the knife won't cut, to warn when the path is over one
-	// Per segment of the path (cursor segment last): cuts nothing because no mesh is selected, or is over an
-	// unselected mesh without cutting anything.
-	// Drawn gray, with a hint on how to select the mesh.
-	std::vector<char> knifeSegmentBlocked;
 
 	Vec2f knifeToNdc(const QPointF& pos) const;
 	void knifeBegin();
@@ -350,7 +244,6 @@ private:
 	void knifeRecompute();
 	void knifeFinish();
 	void drawKnifeOverlay(QPainter& painter);
-	void drawKnifeNotSelectedHint(QPainter& painter);
 	OverlayWidget* knifeOverlay = nullptr;
 	// AI-generated code: Stores the overlay used to visually divide the simple-mode quadrants.
 	OverlayWidget* simpleModeBorderOverlay = nullptr;
@@ -404,8 +297,7 @@ private:
 			for (const ReferenceImage& image : scene.ReferenceImages()) {
 				auto texture = referenceTextureIndices.find(image.id);
 				if (image.isNull() || !image.visible || texture == referenceTextureIndices.end()) continue;
-				imageRenderer.DrawPick(image.position, image.rotation, image.scale, image.id, texture->second,
-					image.planeX, image.planeY); // AI modified for world scaling.
+				imageRenderer.DrawPick(image.position, image.rotation, image.scale, image.id, texture->second);
 			}
 			imageRenderer.EndPickPass(targetFramebuffer, pixelWidth, pixelHeight);
 			for (const ReferenceImage& image : scene.ReferenceImages()) {
@@ -414,13 +306,13 @@ private:
 				imageRenderer.Draw(
 					image.position, image.rotation, image.scale, image.opacity,
 					selectionManager.hasSelectedReferenceImage(image.id), renderer.SelectionColor(), texture->second,
-					targetFramebuffer, pixelWidth, pixelHeight, image.planeX, image.planeY // AI modified for world scaling.
+					targetFramebuffer, pixelWidth, pixelHeight
 				);
 			}
 		}
 		renderer.DrawGizmos(targetFramebuffer);
-		if (showPivot && selectionManager.meshCount() == 1 && selectionManager.getActiveElement() == OBJECT &&
-			!selectionManager.getSelectedItems()[0].isReferenceImage()) {
+		// following not AI genererated but moved by AI
+		if (showPivot && selectionManager.meshCount() == 1 && selectionManager.getActiveElement() == OBJECT) {
 			Vec3f pos = renderer.CanonicalVolumePos(scene[selectionManager.getSelectedItems()[0].meshId]->Pos());
 			glDisable(GL_DEPTH_TEST);
 			glEnable(GL_BLEND);
@@ -483,7 +375,7 @@ private:
 			simpleModeBorderOverlay->setVisible(simpleMode);
 			simpleModeBorderOverlay->update();
 		}
-		if (knifeOverlay) { knifeOverlay->setGeometry(rect()); knifeOverlay->raise(); knifeOverlay->setVisible(actionParams.action == KNIFE || actionParams.action == LOOPCUT); knifeOverlay->update(); }
+		if (knifeOverlay) { knifeOverlay->setGeometry(rect()); knifeOverlay->raise(); knifeOverlay->setVisible(actionParams.action == KNIFE); knifeOverlay->update(); }
 		if (simpleMode) {
 			for (QPushButton* label : simpleModeLabels) { label->raise(); }
 		}
@@ -559,8 +451,7 @@ private:
 
 	template<typename T, typename U>
 	void loadMesh(const T& vertices, const U& faces, std::string name) {
-		StepScope step(this, "Add " + name);
-		newMeshRecorded(name)->load(vertices, faces);
+		scene.NewMesh(name)->load(vertices, faces);
 		emit meshCountChanged(scene.MeshCount());
 		makeCurrent();
 		// 10/16/26 - Update to public API.
@@ -600,11 +491,11 @@ private:
 	}
 
 	Vec2u physicalPixelFromLogical(const Vec2f& logicalPos) {
-		const int pixelWidth = std::max(1, static_cast<int>(width() * devicePixelRatio()));
-		const int pixelHeight = std::max(1, static_cast<int>(height() * devicePixelRatio()));
 		const Vec2u pixel = displayPixelFromLogical(logicalPos);
 		if (!simpleMode) return pixel;
 
+		const int pixelWidth = std::max(1, static_cast<int>(width() * devicePixelRatio()));
+		const int pixelHeight = std::max(1, static_cast<int>(height() * devicePixelRatio()));
 		// AI-generated code: Renders the pointed-at quadrant's picking buffers and remaps its coordinates.
 		makeCurrent();
 		simpleModeRenderer.PreparePicking(
@@ -649,6 +540,8 @@ private:
 	// AI-generated code: Positions the translation gizmo at the selection average.
 	void updateGizmos();
 
+	bool gizmoSelection(const Vec2u& pixel, const Vec2f& pos);
+
 // ---------------------------------------------------------------------------------------------
 // ---------------------------------------------------------------------------------------------
 // ---------------------------------------------------------------------------------------------
@@ -657,20 +550,7 @@ public:
 	Viewport(QWidget* parent);
 	~Viewport();
 
-	bool canUndo() const { return history.canUndo(); }
-	bool canRedo() const { return history.canRedo(); }
-	const char* undoLabel() const { return history.undoLabel(); }
-	const char* redoLabel() const { return history.redoLabel(); }
-	const DisplaySettings& getDisplaySettings() const { return displaySettings; }
-
 public slots:
-	/// <summary>Undoes the newest step. Mid-action (knife points, extrude waiting for its second
-	/// click) it cancels the action instead. Ignored while the left button is held.</summary>
-	void undo() { stepHistory(true); }
-	void redo() { stepHistory(false); }
-	/// <summary>Forgets every step (opening a scene, startup).</summary>
-	void clearHistory();
-
 	// AI-generated code: Switches between standard and simple viewport rendering.
 	void setSimpleMode(bool enabled) {
 		// AI-generated code: Entering simple mode from free-camera mode resets to an origin-centered orbit camera.
@@ -689,7 +569,6 @@ public slots:
 	}
 	void setActionTranslateFree() { setAction(TRANSLATE_FREE); }
 	void setActionTranslateOut() {
-		StepScope step(this, "Select");
 		if (getActiveElement() == OBJECT) {
 			setActiveElement(FACE);
 			elementButtons[2]->setChecked(true);
@@ -698,7 +577,6 @@ public slots:
 	}
 	void setActionTranslateAxis() { setAction(TRANSLATE_AXIS); }
 	void setActionTranslateEdge() {
-		StepScope step(this, "Select");
 		// The constrained operation is vertex only.
 		if (selectionManager.getActiveElement() != VERTEX) {
 			setActiveElement(VERTEX);
@@ -719,16 +597,14 @@ public slots:
 
 	void setActionExtrude() { setAction(EXTRUDE); }
 	void setActionBevel() { setAction(BEVEL); }
-	void setActionScale() {
-		StepScope step(this, "Select");
+	void setActionScale() { 
 		if (getActiveElement() == VERTEX) {
 			setActiveElement(OBJECT);
 			elementButtons[3]->setChecked(true);
 			emit selectionChanged(-1);
 		}
 		setAction(SCALE); }
-	void setActionRotate() {
-		StepScope step(this, "Select");
+	void setActionRotate() { 
 		if (getActiveElement() != OBJECT) {
 			setActiveElement(OBJECT);
 			emit selectionChanged(-1);
@@ -740,7 +616,6 @@ public slots:
 	void setActionCamera() { setAction(CAMERA); }
 	void setActionKnife() { setAction(KNIFE); }
 	void setActionMerge() {
-		StepScope step(this, "Select");
 		mergeFirstVertex.reset();
 		setActiveElement(VERTEX);
 		elementButtons[0]->setChecked(true);
@@ -749,21 +624,18 @@ public slots:
 	}
 
 	void setActionCollapse() {
-		StepScope step(this, "Select");
 		setActiveElement(EDGE);
 		elementButtons[1]->setChecked(true);
 		emit elementChanged(EDGE);
 		setAction(COLLAPSE);
 	}
 	void setActionDissolve() {
-		StepScope step(this, "Select");
 		setActiveElement(EDGE);
 		elementButtons[1]->setChecked(true);
 		emit elementChanged(EDGE);
 		setAction(DISSOLVE);
 	}
 	void setActionLoopCut() {
-		StepScope step(this, "Select");
 		setActiveElement(EDGE);
 		elementButtons[1]->setChecked(true);
 		emit elementChanged(EDGE);
@@ -829,7 +701,6 @@ public slots:
 	void setElementVertex() { 
 		if (actionParams.action == MERGE || actionParams.action == COLLAPSE ||
 			actionParams.action == DISSOLVE || actionParams.action == LOOPCUT) { return; }
-		StepScope step(this, "Select");
 		setActiveElement(VERTEX);
 		emit elementChanged(VERTEX);
 		elementButtons[0]->setChecked(true);
@@ -848,7 +719,6 @@ public slots:
 	// Edge Element
 	void setElementEdge() {
 		if (actionParams.action == MERGE) { return; }
-		StepScope step(this, "Select");
 		setActiveElement(EDGE);
 		emit elementChanged(EDGE);
 		elementButtons[1]->setChecked(true);
@@ -868,7 +738,6 @@ public slots:
 	void setElementFace() {
 		if (actionParams.action == MERGE || actionParams.action == COLLAPSE ||
 			actionParams.action == DISSOLVE || actionParams.action == LOOPCUT) { return; }
-		StepScope step(this, "Select");
 		setActiveElement(FACE);
 		emit elementChanged(FACE);
 		elementButtons[2]->setChecked(true);
@@ -888,8 +757,7 @@ public slots:
 	void setElementObject() { 
 		if (actionParams.action == MERGE || actionParams.action == COLLAPSE ||
 			actionParams.action == DISSOLVE || actionParams.action == LOOPCUT) { return; }
-		StepScope step(this, "Select");
-		setActiveElement(OBJECT);  
+		setActiveElement(OBJECT); 
 		emit elementChanged(OBJECT);
 		elementButtons[3]->setChecked(true);
 	}
@@ -940,8 +808,6 @@ public slots:
 
 	void tessellateSelection() {
 		if (selectionManager.getSelectedItems().empty()) { return; }
-		StepScope step(this, "Tessellate");
-		touchSelectedMeshes(true);
 
 		std::vector<uint> meshes;
 		std::unordered_map<uint, std::vector<uint>> meshMap;
@@ -999,8 +865,6 @@ public slots:
 
 	void subdivideSelection() {
 		if (selectionManager.getActiveElement() != OBJECT) { return; }
-		StepScope step(this, "Subdivide");
-		touchSelectedMeshes(true);
 
 		for (const SelectionItem& item : selectionManager.getSelectedItems()) {
 			if (item.meshId < scene.MeshCount()) {
@@ -1020,47 +884,7 @@ public slots:
 		update();
 	}
 
-	/// <summary>
-	/// Reduces each selected object to `percent` of its triangle count with quadric error edge collapse.
-	/// The result is all triangles. The whole mesh is copied for undo.
-	/// </summary>
-	void decimateSelection(int percent) {
-		if (selectionManager.getActiveElement() != OBJECT || selectionManager.itemCount() == 0) { return; }
-		const double work = estimateDecimate(percent).work;
-		const auto start = std::chrono::steady_clock::now();
-		// The UI is blocked until this returns
-		QGuiApplication::setOverrideCursor(Qt::WaitCursor);
-
-		{
-			StepScope step(this, "Decimate");
-			touchSelectedMeshes(true);
-
-			for (const SelectionItem& item : selectionManager.getSelectedItems()) {
-				if (item.meshId >= scene.MeshCount()) { continue; }
-				HalfEdgeMeshDecimator decimator(*scene[item.meshId]);
-				if (!decimator.DecimateToRatio(float(percent) / 100.0f)) {
-					std::cout << "Decimate rejected: " << decimator.error << std::endl;
-				}
-			}
-
-			makeCurrent();
-			renderer.UpdateGeometry();
-			renderer.UpdateSelection(selectionManager);
-		}
-
-		// Paint now instead of later so the render buffer rebuild, which can take as long as the decimate itself,
-		// happens under the wait cursor and is counted in the timing below
-		repaint();
-		QGuiApplication::restoreOverrideCursor();
-
-		// Learn this machine's speed. Short runs are mostly fixed overhead, so they would skew the rate.
-		const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
-		if (work > 0.0 && seconds >= 0.1) { decimateSecondsPerWork = seconds / work; }
-	}
-
 	void triangulateSelection() {
-		StepScope step(this, "Triangulate");
-		touchSelectedMeshes(true);
 		for (const SelectionItem& item : selectionManager.getSelectedItems()) {
 			if (item.meshId >= scene.MeshCount()) {
 				continue;
@@ -1094,8 +918,6 @@ public slots:
 
 	void flipSelection() {
 		if (selectionManager.getActiveElement() != EDGE || selectionManager.itemCount() == 0) { return; }
-		StepScope step(this, "Flip Edge");
-		touchSelectedMeshes(true);
 
 		for (const SelectionItem& item : selectionManager.getSelectedItems()) {
 			if (item.meshId >= scene.MeshCount()) { continue; }
@@ -1115,28 +937,19 @@ public slots:
 
 	void setPrimarySelectionPos(const Vec3f& pos) {
 		if (selectionManager.meshCount() != 1) { return; }
-		StepScope step(this, "Move");
 
 		const SelectionItem& item = selectionManager.getSelectedItems()[0];
 
 		if (selectionManager.getActiveElement() == VERTEX) {
 			if (selectionManager.itemCount() != 1) { return; }
-			touchVertexPositions(item.meshId);
 			Vec3f vertPos = scene[item.meshId]->WorldPosToLocalPos(pos);
 			scene[item.meshId]->SetVertexPosition(item.componentId, vertPos);
 
-			// 10/16/26 - Updated to public API, in vertex case, update geometry (topology changes).
+			// 10/16/26 - Updated to public API, in vertex case, update geometry
 			renderer.UpdateGeometry();
 		}
 		else {
-			if (item.isReferenceImage()) {
-				ReferenceImage* image = scene.FindReferenceImage(item.componentId);
-				if (!image || image->locked) { return; }
-				image->position = pos;
-			}
-			else {
-				scene[item.meshId]->Pos(pos);
-			}
+			scene[item.meshId]->Pos(pos);
 
 			// In mesh case, update transforms.
 			renderer.UpdateTransforms();
@@ -1148,18 +961,10 @@ public slots:
 
 	void setPrimarySelectionScale(const Vec3f& scale) {
 		if (selectionManager.meshCount() != 1) { return; }
-		StepScope step(this, "Scale");
 
 		if (selectionManager.getActiveElement() != VERTEX) {
 			const SelectionItem& item = selectionManager.getSelectedItems()[0];
-			if (item.isReferenceImage()) {
-				ReferenceImage* image = scene.FindReferenceImage(item.componentId);
-				if (!image || image->locked) { return; }
-				image->scale = scale;
-			}
-			else {
-				scene[item.meshId]->Scale(scale);
-			}
+			scene[item.meshId]->Scale(scale);
 
 			// 10/16/26 - Updated to public API. Update transforms only.
 			renderer.UpdateTransforms();
@@ -1171,18 +976,10 @@ public slots:
 
 	void setPrimarySelectionRot(const Vec3f& rot) {
 		if (selectionManager.meshCount() != 1) { return; }
-		StepScope step(this, "Rotate");
 
 		if (selectionManager.getActiveElement() != VERTEX) {
 			const SelectionItem& item = selectionManager.getSelectedItems()[0];
-			if (item.isReferenceImage()) {
-				ReferenceImage* image = scene.FindReferenceImage(item.componentId);
-				if (!image || image->locked) { return; }
-				image->rotation = rot;
-			}
-			else {
-				scene[item.meshId]->Rot(rot);
-			}
+			scene[item.meshId]->Rot(rot);
 
 			// 10/16/26 - Updated to public API. Update transforms only.
 			renderer.UpdateTransforms();
@@ -1193,36 +990,36 @@ public slots:
 	}
 
 	void setPrimaryReferenceImageOpacity(double opacity) {
-		if (selectionManager.meshCount() != 1 || selectionManager.getActiveElement() != OBJECT) { return; }
-		StepScope step(this, "Reference Image");
+		/*if (selectionManager.meshCount() != 1 || selectionManager.getActiveElement() != OBJECT) { return; }
 		const SelectionItem& item = selectionManager.getSelectedItems()[0];
 		if (!item.isReferenceImage()) { return; }
 		ReferenceImage* image = scene.FindReferenceImage(item.componentId);
 		if (!image || image->locked) { return; }
 		image->opacity = std::clamp(static_cast<float>(opacity), 0.0f, 1.0f);
-		update();
+		update();*/
+		return;
 	}
 
 	void setPrimaryReferenceImageVisibility(bool visible) {
-		if (selectionManager.meshCount() != 1 || selectionManager.getActiveElement() != OBJECT) { return; }
-		StepScope step(this, "Reference Image");
+		/*if (selectionManager.meshCount() != 1 || selectionManager.getActiveElement() != OBJECT) { return; }
 		const SelectionItem& item = selectionManager.getSelectedItems()[0];
 		if (!item.isReferenceImage()) { return; }
 		ReferenceImage* image = scene.FindReferenceImage(item.componentId);
 		if (!image) { return; }
 		image->visible = visible;
-		update();
+		update();*/
+		return;
 	}
 
 	void setPrimaryReferenceImageLocked(bool locked) {
-		if (selectionManager.meshCount() != 1 || selectionManager.getActiveElement() != OBJECT) { return; }
-		StepScope step(this, "Reference Image");
+		/*if (selectionManager.meshCount() != 1 || selectionManager.getActiveElement() != OBJECT) { return; }
 		const SelectionItem& item = selectionManager.getSelectedItems()[0];
 		if (!item.isReferenceImage()) { return; }
 		ReferenceImage* image = scene.FindReferenceImage(item.componentId);
 		if (!image) { return; }
 		image->locked = locked;
-		update();
+		update();*/
+		return;
 	}
 
 	void loadCube() {
@@ -1254,13 +1051,8 @@ public slots:
 		loadMesh(vertices, faces, "UV Sphere");
 	}
 
-	void cameraKeyPress(Axis button) {
-		renderer.keyPress(button);
-		update();
-	}
-
-	CameraType getCameraType() {
-		return renderer.GetActiveCamType();
+	void cameraKeyPress(Axis axis) {
+		renderer.keyPress(axis);
 	}
 
 	/// <summary>
@@ -1275,9 +1067,8 @@ public slots:
 		ImportReport report = loadMeshes(filepath, candidates);
 		if (!report.ok()) { return report; }
 
-		StepScope step(this, "Import");
 		for (HalfEdgeMesh& candidate : candidates) {
-			*newMeshRecorded("Object") = std::move(candidate);
+			*scene.NewMesh("Object") = std::move(candidate);
 			emit meshCountChanged(scene.MeshCount());
 		}
 
@@ -1330,10 +1121,7 @@ public slots:
 		}
 
 		//emit meshCountChanged(scene.MeshCount());
-
-		// The old meshes are freed below, so nothing may still point at them.
-		discardOpenStep();
-		if (actionParams.action == EXTRUDE) { actionParams.stage = 0; actionParams.ClearActionDirs(); actionParams.ClearElements(); }
+		
 
 		scene.Clear();
 		emit selectionChanged(-1);
@@ -1356,9 +1144,6 @@ public slots:
 			reference.position = saved.pos;
 			reference.rotation = saved.rot;
 			reference.scale = saved.scale;
-			// AI generated for world scaling.
-			reference.planeX = saved.planeX;
-			reference.planeY = saved.planeY;
 			reference.opacity = saved.opacity;
 			reference.visible = saved.visible;
 			reference.locked = saved.locked;
@@ -1373,8 +1158,7 @@ public slots:
 
 		// 10/16/26 - Updated to public API.
 
-		displaySettings.gridVisible = doc.grid;
-		applyDisplaySettings();
+		renderer.ShowGrid(doc.grid);
 		//renderer.SetVertexPointsVisible(doc.points);
 
 		//setElementObject();
@@ -1395,9 +1179,6 @@ public slots:
 
 		emitSelectionChanged();
 
-		// The knife's before-copies belong to the old scene.
-		if (knifeSession) { knifeBegin(); }
-
 		makeCurrent();
 		//renderer.SetScene(scene);
 		renderer.UpdateGeometry();
@@ -1406,26 +1187,25 @@ public slots:
 		//updateSelectionVisuals();
 		update();
 
-		// Opening a scene starts a new history. Saving does not touch it.
-		clearHistory();
-		emit displaySettingsChanged();
-
 		return true;
 	}
 
 	void setAlwaysShowVertices(bool show) {
-		// Vertex mode always shows vertices; the setting takes effect when leaving it.
-		changeDisplay("Vertex Visibility", [&](DisplaySettings& d) { d.verticesAlwaysVisible = show; });
+		if(selectionManager.getActiveElement() != VERTEX){
+			verticesAlwaysVisible = show;
+			renderer.ShowVertices(show);
+			update();
+		}
 	}
 
 	void setAlwaysShowGrid(bool show) {
-		changeDisplay("Grid Visibility", [&](DisplaySettings& d) { d.gridVisible = show; });
+		renderer.ShowGrid(show);
+		update();
 	}
 
 	// directly ported from FLTK Version's Viewport::deleteElement
 	void deleteSelection() {
 		if (knifeSession) { return; } // the knife holds mesh ids
-		StepScope step(this, "Delete");
 		std::cout << "delete" << std::endl;
 		std::vector<SelectionItem> selectedItems = selectionManager.getSelectedItems();
 		if (selectionManager.getActiveElement() == OBJECT) {
@@ -1449,18 +1229,13 @@ public slots:
 		}
 
 		for (const SelectionItem& item : selectedItems) {
-			if (item.isReferenceImage()) {
-				referenceTextureIndices.erase(item.componentId);
-				scene.DeleteReferenceImage(item.componentId);
-				continue;
-			}
 			if (item.meshId >= scene.MeshCount()) {
 				continue;
 			}
 
 			switch (selectionManager.getActiveElement()) {
 			case OBJECT:
-				deleteMeshRecorded(item.meshId);
+				scene.DeleteMesh(item.meshId);
 				emit meshCountChanged(scene.MeshCount());
 				break;
 
@@ -1470,17 +1245,21 @@ public slots:
 
 			case EDGE:
 				// Dissolve edge as delete operation.
-				touchMesh(item.meshId);
 				scene[item.meshId]->DissolveEdge(item.componentId);
 				break;
 
 			case FACE:
 				// Delete faces in descending ID order; see the sort above.
-				touchMesh(item.meshId);
 				scene[item.meshId]->DeleteFace(item.componentId);
 				break;
 			}
 		}
+
+		selectionManager.forEachImage([&](uint8_t img) {
+			referenceTextureIndices.erase(img);
+			scene.DeleteReferenceImage(img);
+			return true;
+		});
 
 		makeCurrent();
 		selectionManager.clearSelection();
@@ -1549,10 +1328,14 @@ public slots:
 		//sub-object selection is not saved
 		if (selectionManager.getActiveElement() == OBJECT) {
 			for (const SelectionItem& item : selectionManager.getSelectedItems()) {
-				if (item.isReferenceImage()) doc.imageSelection.push_back(item.componentId);
-				else doc.selection.push_back(item.meshId);
+				doc.selection.push_back(item.meshId);
 			}
 		}
+
+		selectionManager.forEachImage([&](uint8_t img) {
+			doc.imageSelection.push_back(uint(img));
+			return true;
+		});
 
 		for (uint id = 0; id < scene.MeshCount(); ++id) {
 			const HalfEdgeMesh* mesh = scene[id];
@@ -1582,9 +1365,6 @@ public slots:
 			saved.pos = image.position;
 			saved.rot = image.rotation;
 			saved.scale = image.scale;
-			// AI generated for world scaling.
-			saved.planeX = image.planeX;
-			saved.planeY = image.planeY;
 			saved.opacity = image.opacity;
 			saved.visible = image.visible;
 			saved.locked = image.locked;
@@ -1597,10 +1377,9 @@ public slots:
 	void duplicateSelection() {
 		if (knifeSession) { return; }
 		if (selectionManager.getActiveElement() != OBJECT) { return; }
-		StepScope step(this, "Duplicate");
 		for (const SelectionItem& item : selectionManager.getSelectedItems()) {
 			if (item.meshId >= scene.MeshCount()) { continue; }
-			*newMeshRecorded(scene.Names()[item.meshId]) = *scene[item.meshId];
+			scene.DuplicateMesh(item.meshId, scene.Names()[item.meshId]);
 			emit meshCountChanged(scene.MeshCount());
 
 			renderer.UpdateGeometry();
@@ -1655,29 +1434,79 @@ public slots:
 		}
 	}
 
-	void SetSurfaceVisibility(bool show) { changeDisplay("Surface Visibility", [&](DisplaySettings& d) { d.surfacesVisible = show; }); }
+	void SetSurfaceVisibility(bool show) { renderer.ShowSurfaces(show); update(); }
 
-	void SetEdgeVisibility(bool show) { changeDisplay("Edge Visibility", [&](DisplaySettings& d) { d.edgesVisible = show; }); }
+	void SetEdgeVisibility(bool show) { renderer.ShowEdges(show); update(); }
 
-	void SetFaceColor(const Vec3f& clr) { changeDisplay("Face Color", [&](DisplaySettings& d) { d.faceColor = clr; }); }
-
-	void SetEdgeColor(const Vec3f& clr) { changeDisplay("Edge Color", [&](DisplaySettings& d) { d.edgeColor = clr; }); }
-
-	void SetVertexColor(const Vec3f& clr) { changeDisplay("Vertex Color", [&](DisplaySettings& d) { d.vertexColor = clr; }); }
-
-	void SetBackgroundColor(const Vec3f& clr) { changeDisplay("Background Color", [&](DisplaySettings& d) { d.backgroundColor = clr; }); }
-
-	void SetSelectColor(const Vec3f& clr) { changeDisplay("Select Color", [&](DisplaySettings& d) { d.selectColor = clr; }); }
-
-	void SetHoverColor(const Vec3f& clr) { changeDisplay("Hover Color", [&](DisplaySettings& d) { d.hoverColor = clr; }); }
-
-	void SetEdgeRadius(double radius) { changeDisplay("Edge Radius", [&](DisplaySettings& d) { d.edgeRadius = static_cast<float>(radius); }); }
-
-	void SetVertexScale(double scale) { changeDisplay("Vertex Scale", [&](DisplaySettings& d) { d.vertexScale = static_cast<float>(scale); }); }
-
-	void SetMeshShader(int shaderIndex) {
-		changeDisplay("Mesh Shader", [&](DisplaySettings& d) { d.meshShader = shaderIndex == 1 ? 1u : 0u; });
+	void SetFaceColor(const Vec3f& clr) { 
+		if (renderer.Initialized()) {
+			makeCurrent(); 
+			renderer.FaceColor<true>(clr); 
+			update();
+		}
+		else {
+			renderer.FaceColor<false>(clr);
+		}
 	}
+
+	void SetEdgeColor(const Vec3f& clr) { 
+		if (renderer.Initialized()) {
+			makeCurrent();
+			renderer.EdgeColor<true>(clr);
+			update();
+		}
+		else {
+			renderer.EdgeColor<false>(clr);
+		}
+	}
+
+	void SetVertexColor(const Vec3f& clr) { 
+		if (renderer.Initialized()) {
+			makeCurrent();
+			renderer.VertexColor<true>(clr);
+			update();
+		}
+		else {
+			renderer.VertexColor<false>(clr);
+		}
+	}
+
+	void SetBackgroundColor(const Vec3f& clr) { 
+		if (renderer.Initialized()) {
+			makeCurrent();
+			renderer.BackgroundColor<true>(clr);
+			update();
+		}
+		else {
+			renderer.BackgroundColor<false>(clr);
+		}
+	}
+
+	void SetSelectColor(const Vec3f& clr) {
+		if (renderer.Initialized()) {
+			makeCurrent();
+			renderer.SelectColor<true>(clr);
+			update();
+		}
+		else {
+			renderer.SelectColor<false>(clr);
+		}
+	}
+
+	void SetHoverColor(const Vec3f& clr) {
+		if (renderer.Initialized()) {
+			makeCurrent();
+			renderer.HoverColor<true>(clr);
+			update();
+		}
+		else {
+			renderer.HoverColor<false>(clr);
+		}
+	}
+
+	void SetEdgeRadius(double radius) { makeCurrent(); renderer.SetEdgeRadius(radius); update(); }
+
+	void SetVertexScale(double scale){ makeCurrent(); renderer.SetVertexScale(scale); update(); }
 
 	void setPivotVisibility(bool visible) { if (showPivot != visible) { showPivot = visible; update(); } }
 
@@ -1708,7 +1537,6 @@ public slots:
 
 		makeCurrent();
 
-		StepScope step(this, "Load Reference Image");
 		ReferenceImage* reference = scene.NewReferenceImage(filepath.toStdString());
 		reference->position = Vec3f(0.0f);
 		
@@ -1742,8 +1570,7 @@ private slots:
 		Vec2u ids = selectionIdsFromLogical(menuPos, OBJECT);
 		qDebug() << "pickedMeshiD =" << ids.x << " scene Mesh Count = " << scene.MeshCount();
 		if (ids.x != MAX_UINT && ids.x < scene.MeshCount()) {
-			StepScope step(this, "Duplicate");
-			*newMeshRecorded(scene.Names()[ids.x]) = *scene[ids.x];
+			scene.DuplicateMesh(ids.x, scene.Names()[ids.x]);
 			emit meshCountChanged(scene.MeshCount());
 
 			renderer.UpdateGeometry();
@@ -1756,7 +1583,6 @@ private slots:
 	void rightClickDelete() {
 		Vec2u ids = selectionIdsFromLogical(menuPos, OBJECT);
 		if (ids.x != MAX_UINT && ids.x < scene.MeshCount()) {
-			StepScope step(this, "Delete");
 			deleteSelection();
 			emit meshCountChanged(scene.MeshCount());
 			emit selectionChanged(-1);
@@ -1780,8 +1606,6 @@ private slots:
 	void rightClickRecenter() {
 		Vec2u ids = selectionIdsFromLogical(menuPos, OBJECT);
 		if (ids.x != MAX_UINT && ids.x < scene.MeshCount()) {
-			StepScope step(this, "Set Pivot");
-			touchMesh(ids.x);
 			scene[ids.x]->RecenterOnCentroid();
 
 			renderer.UpdateGeometry();
@@ -1799,8 +1623,6 @@ private slots:
 	void rightClickBakeScale() {
 		Vec2u ids = selectionIdsFromLogical(menuPos, OBJECT);
 		if (ids.x != MAX_UINT && ids.x < scene.MeshCount()) {
-			StepScope step(this, "Bake Scale");
-			touchMesh(ids.x);
 			scene[ids.x]->BakeScale();
 
 			renderer.UpdateGeometry();
@@ -1816,8 +1638,6 @@ private slots:
 	void rightClickCenterOnBoundary(Axis boundary) {
 		Vec2u ids = selectionIdsFromLogical(menuPos, OBJECT);
 		if (ids.x != MAX_UINT && ids.x < scene.MeshCount()) {
-			StepScope step(this, "Set Pivot");
-			touchMesh(ids.x);
 			scene[ids.x]->RecenterOnBoundary(boundary);
 
 			renderer.UpdateGeometry();
@@ -1838,8 +1658,6 @@ private slots:
 		bool hit = renderer.QueryFace(pixel.x, pixel.y, &ids, &pos);
 		if (!hit || ids.x >= scene.MeshCount()) { return; }
 
-		StepScope step(this, "Set Pivot");
-		touchMesh(ids.x);
 		scene[ids.x]->RecenterOn(scene[ids.x]->WorldPosToLocalPos(pos));
 
 		renderer.UpdateGeometry();
@@ -1859,8 +1677,6 @@ private slots:
 		bool hit = renderer.QueryFace(pixel.x, pixel.y, &ids);
 		if (!hit || ids.x >= scene.MeshCount()) { return; }
 
-		StepScope step(this, "Set Pivot");
-		touchMesh(ids.x);
 		scene[ids.x]->RecenterOn(scene[ids.x]->faceCentroid(ids.y));
 
 		renderer.UpdateGeometry();
@@ -1880,125 +1696,7 @@ private slots:
 	void rightClickCenterOnBoundaryYNeg() { rightClickCenterOnBoundary(Y_NEG); }
 	void rightClickCenterOnBoundaryZ() { rightClickCenterOnBoundary(Z); }
 	void rightClickCenterOnBoundaryZNeg() { rightClickCenterOnBoundary(Z_NEG); }
-
-public slots:
-
-#ifdef CGAL_AVAILABLE
-
-	void mergeSelection() {
-		if (selectionManager.getActiveElement() != OBJECT || selectionManager.meshCount() != 2) { return; }
-		uint ids[2] = { MAX_UINT, MAX_UINT };
-		for (const SelectionItem& item : selectionManager.getSelectedItems()) {
-			if (item.meshId >= scene.MeshCount()) { continue; }
-
-			if (ids[0] == MAX_UINT) { ids[0] = item.meshId; }
-			else { ids[1] = item.meshId; break; }
-		}
-		uint newMeshId = scene.MeshCount();
-		HalfEdgeMesh* newMesh = this->newMeshRecorded("Merge Output");
-
-		std::string errMsg;
-		bool success = scene[ids[0]]->Merge(*scene[ids[1]], *newMesh, errMsg);
-
-		selectionManager.clearSelection();
-		selectionManager.addSelection({ newMeshId, newMeshId });
-		emit meshCountChanged(scene.MeshCount());
-		emit selectionChanged(-1);
-		emit selectionChanged(newMeshId);
-
-		renderer.UpdateGeometry();
-		renderer.UpdateSelection(selectionManager);
-		renderer.UpdateTransforms();
-
-		if (!success) {
-			QString msg("Couldn't perform merge properly: ");
-			msg += errMsg;
-			QMessageBox::warning(this, "Failed Operation", msg);
-		}
-
-		update();
-	}
-
-	void subtractSelection() {
-		if (selectionManager.getActiveElement() != OBJECT || selectionManager.meshCount() != 2) { return; }
-		uint ids[2] = { MAX_UINT, MAX_UINT };
-		for (const SelectionItem& item : selectionManager.getSelectedItems()) {
-			if (item.meshId >= scene.MeshCount()) { continue; }
-
-			if (ids[0] == MAX_UINT) { ids[0] = item.meshId; }
-			else { ids[1] = item.meshId; break; }
-		}
-		uint newMeshId = scene.MeshCount();
-		HalfEdgeMesh* newMesh = this->newMeshRecorded("Subtraction Output");
-
-		std::string errMsg;
-		bool success = scene[ids[0]]->Subtract(*scene[ids[1]], *newMesh, errMsg);
-
-		selectionManager.clearSelection();
-		selectionManager.addSelection({ newMeshId, newMeshId });
-		emit meshCountChanged(scene.MeshCount());
-		emit selectionChanged(-1);
-		emit selectionChanged(newMeshId);
-
-		renderer.UpdateGeometry();
-		renderer.UpdateSelection(selectionManager);
-		renderer.UpdateTransforms();
-
-		if (!success) {
-			QString msg("Couldn't perform subtraction properly: ");
-			msg += errMsg;
-			QMessageBox::warning(this, "Failed Operation", msg);
-		}
-
-		update();
-	}
-
-	void intersectSelection() {
-		if (selectionManager.getActiveElement() != OBJECT || selectionManager.meshCount() != 2) { return; }
-		uint ids[2] = { MAX_UINT, MAX_UINT };
-		for (const SelectionItem& item : selectionManager.getSelectedItems()) {
-			if (item.meshId >= scene.MeshCount()) { continue; }
-
-			if (ids[0] == MAX_UINT) { ids[0] = item.meshId; }
-			else { ids[1] = item.meshId; break; }
-		}
-		uint newMeshId = scene.MeshCount();
-		HalfEdgeMesh* newMesh = this->newMeshRecorded("Intersection Output");
-
-		std::string errMsg;
-		bool success = scene[ids[0]]->Intersection(*scene[ids[1]], *newMesh, errMsg);
-
-		selectionManager.clearSelection();
-		selectionManager.addSelection({ newMeshId, newMeshId });
-		emit meshCountChanged(scene.MeshCount());
-		emit selectionChanged(-1);
-		emit selectionChanged(newMeshId);
-
-		renderer.UpdateGeometry();
-		renderer.UpdateSelection(selectionManager);
-		renderer.UpdateTransforms();
-
-		if (!success) {
-			QString msg("Couldn't perform intersection properly: ");
-			msg += errMsg;
-			QMessageBox::warning(this, "Failed Operation", msg);
-		}
-
-		update();
-	}
 };
-
-#else 
-	void intersectSelection() {
-		QMessageBox::warning(this, "Missing Package", "Must install version of ABC3D compiled with CGAL to use this feature!");
-	}
-	void subtractSelection() {
-		QMessageBox::warning(this, "Missing Package", "Must install version of ABC3D compiled with CGAL to use this feature!");
-	}
-	void mergeSelection() {
-		QMessageBox::warning(this, "Missing Package", "Must install version of ABC3D compiled with CGAL to use this feature!");
-	}
-#endif
 
 class ViewportMenu : public QMenu {
 	//QAction* actions[4];
