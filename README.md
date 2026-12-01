@@ -4,6 +4,7 @@
 + Qt 6.11.2, MSVC 2022 64-bit
 + Qt Visual Studio Tools
 + CMAKE
++ Git
 + OpenGL
 
 # Building and Running
