@@ -1,0 +1,6 @@
+#ifndef QT_QTGAMEPADLEGACYQUICK_MODULE_H
+#define QT_QTGAMEPADLEGACYQUICK_MODULE_H
+#include <QtGamepadLegacyQuick/QtGamepadLegacyQuickDepends>
+#include <QtGamepadLegacyQuick/qgamepadmouseitem.h>
+#include <QtGamepadLegacyQuick/qtgamepadlegacyquickversion.h>
+#endif

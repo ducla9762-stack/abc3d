@@ -1,0 +1,8 @@
+module QtGamepadLegacy
+linktarget Qt6::GamepadLegacyQuickPrivateplugin
+plugin gamepadlegacyquickprivateplugin
+classname QGamepadModule
+typeinfo plugins.qmltypes
+depends QtQuick
+prefer :/qt-project.org/imports/QtGamepadLegacy/
+

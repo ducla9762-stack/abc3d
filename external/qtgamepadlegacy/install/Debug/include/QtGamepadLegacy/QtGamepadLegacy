@@ -1,0 +1,9 @@
+#ifndef QT_QTGAMEPADLEGACY_MODULE_H
+#define QT_QTGAMEPADLEGACY_MODULE_H
+#include <QtGamepadLegacy/QtGamepadLegacyDepends>
+#include <QtGamepadLegacy/qtgamepadglobal.h>
+#include <QtGamepadLegacy/qgamepad.h>
+#include <QtGamepadLegacy/qgamepadkeynavigation.h>
+#include <QtGamepadLegacy/qgamepadmanager.h>
+#include <QtGamepadLegacy/qtgamepadlegacyversion.h>
+#endif

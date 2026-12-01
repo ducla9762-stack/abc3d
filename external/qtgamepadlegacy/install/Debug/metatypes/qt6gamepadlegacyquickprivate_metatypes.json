@@ -1,0 +1,396 @@
+[
+    {
+        "classes": [
+            {
+                "className": "QGamepadMouseItem",
+                "enums": [
+                    {
+                        "isClass": false,
+                        "isFlag": false,
+                        "lineNumber": 59,
+                        "name": "GamepadJoystick",
+                        "values": [
+                            "LeftStick",
+                            "RightStick",
+                            "Both"
+                        ]
+                    }
+                ],
+                "lineNumber": 48,
+                "object": true,
+                "properties": [
+                    {
+                        "constant": false,
+                        "designable": true,
+                        "final": false,
+                        "index": 0,
+                        "lineNumber": 52,
+                        "name": "active",
+                        "notify": "activeChanged",
+                        "override": false,
+                        "read": "active",
+                        "required": false,
+                        "scriptable": true,
+                        "stored": true,
+                        "type": "bool",
+                        "user": false,
+                        "virtual": false,
+                        "write": "setActive"
+                    },
+                    {
+                        "constant": false,
+                        "designable": true,
+                        "final": false,
+                        "index": 1,
+                        "lineNumber": 53,
+                        "name": "gamepad",
+                        "notify": "gamepadChanged",
+                        "override": false,
+                        "read": "gamepad",
+                        "required": false,
+                        "scriptable": true,
+                        "stored": true,
+                        "type": "QGamepad*",
+                        "user": false,
+                        "virtual": false,
+                        "write": "setGamepad"
+                    },
+                    {
+                        "constant": false,
+                        "designable": true,
+                        "final": false,
+                        "index": 2,
+                        "lineNumber": 54,
+                        "name": "joystick",
+                        "notify": "joystickChanged",
+                        "override": false,
+                        "read": "joystick",
+                        "required": false,
+                        "scriptable": true,
+                        "stored": true,
+                        "type": "GamepadJoystick",
+                        "user": false,
+                        "virtual": false,
+                        "write": "setJoystick"
+                    },
+                    {
+                        "constant": false,
+                        "designable": true,
+                        "final": false,
+                        "index": 3,
+                        "lineNumber": 55,
+                        "name": "deadZoneSize",
+                        "notify": "deadZoneSizeChanged",
+                        "override": false,
+                        "read": "deadZoneSize",
+                        "required": false,
+                        "scriptable": true,
+                        "stored": true,
+                        "type": "double",
+                        "user": false,
+                        "virtual": false,
+                        "write": "setDeadZoneSize"
+                    },
+                    {
+                        "constant": false,
+                        "designable": true,
+                        "final": false,
+                        "index": 4,
+                        "lineNumber": 56,
+                        "name": "mousePosition",
+                        "notify": "mousePositionChanged",
+                        "override": false,
+                        "read": "mousePosition",
+                        "required": false,
+                        "scriptable": true,
+                        "stored": true,
+                        "type": "QPointF",
+                        "user": false,
+                        "virtual": false
+                    }
+                ],
+                "qualifiedClassName": "QGamepadMouseItem",
+                "signals": [
+                    {
+                        "access": "public",
+                        "arguments": [
+                            {
+                                "name": "isActive",
+                                "type": "bool"
+                            }
+                        ],
+                        "index": 0,
+                        "lineNumber": 75,
+                        "name": "activeChanged",
+                        "returnType": "void"
+                    },
+                    {
+                        "access": "public",
+                        "arguments": [
+                            {
+                                "name": "gamepad",
+                                "type": "QGamepad*"
+                            }
+                        ],
+                        "index": 1,
+                        "lineNumber": 76,
+                        "name": "gamepadChanged",
+                        "returnType": "void"
+                    },
+                    {
+                        "access": "public",
+                        "arguments": [
+                            {
+                                "name": "joystick",
+                                "type": "GamepadJoystick"
+                            }
+                        ],
+                        "index": 2,
+                        "lineNumber": 77,
+                        "name": "joystickChanged",
+                        "returnType": "void"
+                    },
+                    {
+                        "access": "public",
+                        "arguments": [
+                            {
+                                "name": "size",
+                                "type": "double"
+                            }
+                        ],
+                        "index": 3,
+                        "lineNumber": 78,
+                        "name": "deadZoneSizeChanged",
+                        "returnType": "void"
+                    },
+                    {
+                        "access": "public",
+                        "arguments": [
+                            {
+                                "name": "position",
+                                "type": "QPointF"
+                            }
+                        ],
+                        "index": 4,
+                        "lineNumber": 79,
+                        "name": "mousePositionChanged",
+                        "returnType": "void"
+                    }
+                ],
+                "slots": [
+                    {
+                        "access": "public",
+                        "arguments": [
+                            {
+                                "name": "arg",
+                                "type": "bool"
+                            }
+                        ],
+                        "index": 5,
+                        "lineNumber": 83,
+                        "name": "setActive",
+                        "returnType": "void"
+                    },
+                    {
+                        "access": "public",
+                        "arguments": [
+                            {
+                                "name": "gamepad",
+                                "type": "QGamepad*"
+                            }
+                        ],
+                        "index": 6,
+                        "lineNumber": 84,
+                        "name": "setGamepad",
+                        "returnType": "void"
+                    },
+                    {
+                        "access": "public",
+                        "arguments": [
+                            {
+                                "name": "joystick",
+                                "type": "GamepadJoystick"
+                            }
+                        ],
+                        "index": 7,
+                        "lineNumber": 85,
+                        "name": "setJoystick",
+                        "returnType": "void"
+                    },
+                    {
+                        "access": "public",
+                        "arguments": [
+                            {
+                                "name": "size",
+                                "type": "double"
+                            }
+                        ],
+                        "index": 8,
+                        "lineNumber": 86,
+                        "name": "setDeadZoneSize",
+                        "returnType": "void"
+                    },
+                    {
+                        "access": "public",
+                        "arguments": [
+                            {
+                                "name": "button",
+                                "type": "int"
+                            }
+                        ],
+                        "index": 9,
+                        "lineNumber": 88,
+                        "name": "mouseButtonPressed",
+                        "returnType": "void"
+                    },
+                    {
+                        "access": "public",
+                        "arguments": [
+                            {
+                                "name": "button",
+                                "type": "int"
+                            }
+                        ],
+                        "index": 10,
+                        "lineNumber": 89,
+                        "name": "mouseButtonReleased",
+                        "returnType": "void"
+                    },
+                    {
+                        "access": "private",
+                        "index": 11,
+                        "lineNumber": 92,
+                        "name": "updateMousePostion",
+                        "returnType": "void"
+                    },
+                    {
+                        "access": "private",
+                        "arguments": [
+                            {
+                                "name": "position",
+                                "type": "QPointF"
+                            }
+                        ],
+                        "index": 12,
+                        "lineNumber": 93,
+                        "name": "processMouseMoveEvent",
+                        "returnType": "void"
+                    },
+                    {
+                        "access": "private",
+                        "arguments": [
+                            {
+                                "name": "isPressed",
+                                "type": "bool"
+                            },
+                            {
+                                "name": "button",
+                                "type": "Qt::MouseButton"
+                            }
+                        ],
+                        "index": 13,
+                        "lineNumber": 94,
+                        "name": "processMouseButtonEvent",
+                        "returnType": "void"
+                    },
+                    {
+                        "access": "private",
+                        "arguments": [
+                            {
+                                "name": "isPressed",
+                                "type": "bool"
+                            }
+                        ],
+                        "index": 14,
+                        "isCloned": true,
+                        "lineNumber": 94,
+                        "name": "processMouseButtonEvent",
+                        "returnType": "void"
+                    }
+                ],
+                "superClasses": [
+                    {
+                        "access": "public",
+                        "name": "QQuickItem"
+                    }
+                ]
+            }
+        ],
+        "inputFile": "qgamepadmouseitem.h",
+        "outputRevision": 69
+    },
+    {
+        "classes": [
+            {
+                "classInfos": [
+                    {
+                        "name": "QML.Singleton",
+                        "value": "true"
+                    },
+                    {
+                        "name": "QML.Foreign",
+                        "value": "QGamepadManager"
+                    },
+                    {
+                        "name": "QML.Element",
+                        "value": "GamepadManager"
+                    }
+                ],
+                "className": "QGamepadManagerForeign",
+                "gadget": true,
+                "lineNumber": 52,
+                "qualifiedClassName": "QGamepadManagerForeign"
+            },
+            {
+                "classInfos": [
+                    {
+                        "name": "QML.Foreign",
+                        "value": "QGamepad"
+                    },
+                    {
+                        "name": "QML.Element",
+                        "value": "Gamepad"
+                    }
+                ],
+                "className": "QGamepadForeign",
+                "gadget": true,
+                "lineNumber": 68,
+                "qualifiedClassName": "QGamepadForeign"
+            },
+            {
+                "classInfos": [
+                    {
+                        "name": "QML.Foreign",
+                        "value": "QGamepadKeyNavigation"
+                    },
+                    {
+                        "name": "QML.Element",
+                        "value": "GamepadKeyNavigation"
+                    }
+                ],
+                "className": "QGamepadKeyNavigationForeign",
+                "gadget": true,
+                "lineNumber": 75,
+                "qualifiedClassName": "QGamepadKeyNavigationForeign"
+            },
+            {
+                "classInfos": [
+                    {
+                        "name": "QML.Foreign",
+                        "value": "QGamepadMouseItem"
+                    },
+                    {
+                        "name": "QML.Element",
+                        "value": "GamepadMouseItem"
+                    }
+                ],
+                "className": "QGamepadMouseItemForeign",
+                "gadget": true,
+                "lineNumber": 82,
+                "qualifiedClassName": "QGamepadMouseItemForeign"
+            }
+        ],
+        "inputFile": "qtgamepadquicktypes_p.h",
+        "outputRevision": 69
+    }
+]

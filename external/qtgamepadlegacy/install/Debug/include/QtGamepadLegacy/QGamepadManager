@@ -1,0 +1,1 @@
+#include <QtGamepadLegacy/qgamepadmanager.h> // IWYU pragma: export
