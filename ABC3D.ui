@@ -925,7 +925,7 @@ QPushButton { background-color: #646464; }
            <enum>Qt::ContextMenuPolicy::CustomContextMenu</enum>
           </property>
           <property name="toolTip">
-           <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Merge Tool&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Brings up the panel for merge, dissolve, and collapse&lt;br/&gt;&lt;br/&gt;'M' Key Shortcut&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+           <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Constructive Tool&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Allows you to perform various constructive operations with meshes:&lt;/p&gt;&lt;p&gt; - Merge: Combine two meshes into one&lt;/p&gt;&lt;p&gt; - Intersection: Creates a new mesh that is the intersection of two others&lt;/p&gt;&lt;p&gt; - Subraction: Remove volume from a mesh by subtracting another from it&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
           </property>
           <property name="styleSheet">
            <string notr="true">
