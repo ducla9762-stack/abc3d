@@ -169,9 +169,9 @@ class ImageRenderer {
 	// Uniforms for visual and pick pass respectively.
 	enum Uniform : int {
 		TEX = 0, SCALE = 1, POS = 2, ROTATION = 3, IMAGE_ASPECT = 4,
-		MVP = 5, OPACITY = 6, SELECTION_COLOR = 7, SELECTED = 8
+		MVP = 5, OPACITY = 6, SELECTION_COLOR = 7, SELECTED = 8, PLANE_X = 9, PLANE_Y = 10 // AI modified for world scaling.
 	};
-	enum PickUniform : int { PICK_SCALE = 0, PICK_POS = 1, PICK_ROTATION = 2, PICK_IMAGE_ASPECT = 3, PICK_MVP = 4, PICK_ID = 5 };
+	enum PickUniform : int { PICK_SCALE = 0, PICK_POS = 1, PICK_ROTATION = 2, PICK_IMAGE_ASPECT = 3, PICK_MVP = 4, PICK_ID = 5, PICK_PLANE_X = 6, PICK_PLANE_Y = 7 }; // AI modified for world scaling.
 
 	/// <summary>
 	/// Create or resize buffer for reference image picking.
@@ -265,6 +265,9 @@ public:
 		prog.RegisterUniform(OPACITY, "opacity");
 		prog.RegisterUniform(SELECTION_COLOR, "selectionColor");
 		prog.RegisterUniform(SELECTED, "selected");
+		// AI generated for world scaling.
+		prog.RegisterUniform(PLANE_X, "planeX");
+		prog.RegisterUniform(PLANE_Y, "planeY");
 
 		prog.SetUniform(TEX, texBindPt);
 
@@ -276,6 +279,9 @@ public:
 		pickProg.RegisterUniform(PICK_IMAGE_ASPECT, "imageAspect");
 		pickProg.RegisterUniform(PICK_MVP, "mvp");
 		pickProg.RegisterUniform(PICK_ID, "imageId");
+		// AI generated for world scaling.
+		pickProg.RegisterUniform(PICK_PLANE_X, "planeX");
+		pickProg.RegisterUniform(PICK_PLANE_Y, "planeY");
 
 		glActiveTexture(GL_TEXTURE0);
 
@@ -324,7 +330,8 @@ public:
 	/// <param name="selectionColor"></param>
 	/// <param name="textureIndex"></param>
 	void DrawVisible(const Vec3f& pos, const Vec3f& rotation, const Vec3f& scale, float opacity,
-		bool selected, const Vec3f& selectionColor, uint textureIndex) {
+		bool selected, const Vec3f& selectionColor, uint textureIndex,
+		const Vec3f& planeX, const Vec3f& planeY) { // AI modified for world scaling.
 		// Check for invalid texture.
 		if (textureIndex >= textures.size()) return;
 
@@ -338,6 +345,9 @@ public:
 		prog.SetUniform(POS, pos.x, pos.y, pos.z);
 		prog.SetUniform(SCALE, scale.x, scale.y, scale.z);
 		prog.SetUniform(ROTATION, rotation.x, rotation.y, rotation.z);
+		// AI generated for world scaling.
+		prog.SetUniform3(PLANE_X, &planeX.x);
+		prog.SetUniform3(PLANE_Y, &planeY.x);
 		prog.SetUniform(IMAGE_ASPECT, textures[textureIndex].aspect);
 		prog.SetUniform(OPACITY, opacity);
 		prog.SetUniform3(SELECTION_COLOR, &selectionColor.x);
@@ -392,7 +402,8 @@ public:
 	/// <param name="scale"></param>
 	/// <param name="imageId"> Image ID from scene. </param>
 	/// <param name="textureIndex"> Index for texture in the texture vector. </param>
-	void DrawPick(const Vec3f& pos, const Vec3f& rotation, const Vec3f& scale, uint imageId, uint textureIndex) {
+	void DrawPick(const Vec3f& pos, const Vec3f& rotation, const Vec3f& scale, uint imageId, uint textureIndex,
+		const Vec3f& planeX, const Vec3f& planeY) { // AI modified for world scaling.
 		// Check valid texture and buffer.
 		if (pickFbo == 0 || textureIndex >= textures.size()) return;
 
@@ -403,6 +414,9 @@ public:
 		pickProg.SetUniform(PICK_POS, pos.x, pos.y, pos.z);
 		pickProg.SetUniform(PICK_SCALE, scale.x, scale.y, scale.z);
 		pickProg.SetUniform(PICK_ROTATION, rotation.x, rotation.y, rotation.z);
+		// AI generated for world scaling.
+		pickProg.SetUniform3(PICK_PLANE_X, &planeX.x);
+		pickProg.SetUniform3(PICK_PLANE_Y, &planeY.x);
 		pickProg.SetUniform(PICK_IMAGE_ASPECT, textures[textureIndex].aspect);
 		pickProg.SetUniform(PICK_ID, imageId);
 
@@ -439,7 +453,7 @@ public:
 	/// <param name="height"></param>
 	void Draw(const Vec3f& pos, const Vec3f& rotation, const Vec3f& scale, float opacity, bool selected,
 		const Vec3f& selectionColor, uint textureIndex,
-		GLuint defaultFramebuffer, int width, int height) {
+		GLuint defaultFramebuffer, int width, int height, const Vec3f& planeX, const Vec3f& planeY) { // AI modified for world scaling.
 		// Check valid size and texture.
 		if (width <= 0 || height <= 0 || textureIndex >= textures.size()) return;
 
@@ -450,7 +464,7 @@ public:
 		glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
 		glDepthMask(GL_TRUE);
-		DrawVisible(pos, rotation, scale, opacity, selected, selectionColor, textureIndex);
+		DrawVisible(pos, rotation, scale, opacity, selected, selectionColor, textureIndex, planeX, planeY); // AI modified for world scaling.
 		glDepthMask(GL_TRUE);
 		glDisable(GL_BLEND);
 

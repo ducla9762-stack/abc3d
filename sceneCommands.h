@@ -17,6 +17,8 @@
 inline bool SameReferenceImage(const ReferenceImage& a, const ReferenceImage& b) {
 	return a.id == b.id && a.sourcePath == b.sourcePath &&
 		a.position == b.position && a.rotation == b.rotation && a.scale == b.scale &&
+		// AI generated for world scaling.
+		a.planeX == b.planeX && a.planeY == b.planeY &&
 		a.opacity == b.opacity && a.visible == b.visible && a.locked == b.locked;
 }
 

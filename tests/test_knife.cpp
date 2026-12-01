@@ -56,6 +56,33 @@ TEST(Knife, StraightCutSplitsTheVisibleFace) {
 	EXPECT_EQ(mesh.FaceCount(), 7u);
 }
 
+TEST(Knife, CutsAfterDissolvingAnEdge) {
+	HalfEdgeMesh mesh = Cube();
+	ASSERT_TRUE(mesh.DissolveEdge(0));
+	ASSERT_TRUE(Cut(mesh, { Vec2f(0.1f, -0.9f), Vec2f(0.1f, 0.9f) }, false));
+	EXPECT_TRUE(IsValid(mesh));
+	EXPECT_GT(mesh.VertexCount(), 8u);
+}
+
+TEST(KnifeOccluders, BuildsAfterDissolvingAnEdge) {
+	HalfEdgeMesh mesh = Cube();
+	ASSERT_TRUE(mesh.DissolveEdge(0));
+	KnifeOccluders occluders;
+	occluders.Add(mesh);
+	EXPECT_TRUE(occluders.Blocked(Vec3f(0, 0, 3), Vec3f(0, 0, 0)));
+	EXPECT_FALSE(occluders.Blocked(Vec3f(3, 0, 3), Vec3f(3, 0, 0)));
+}
+
+TEST(KnifeScreenCover, BuildsAfterDissolvingAnEdge) {
+	HalfEdgeMesh mesh = Cube();
+	ASSERT_TRUE(mesh.DissolveEdge(0));
+	KnifeScreenCover cover;
+	cover.Add(mesh);
+	cover.Project(CameraAt(Vec3f(0, 0, 3)).viewProj);
+	EXPECT_TRUE(cover.Crosses(Vec2f(-0.9f, 0.0f), Vec2f(0.9f, 0.0f)));
+	EXPECT_FALSE(cover.Crosses(Vec2f(-0.9f, 0.9f), Vec2f(0.9f, 0.9f)));
+}
+
 TEST(Knife, CutThroughGoesAllTheWayAround) {
 	HalfEdgeMesh mesh = Cube();
 	ASSERT_TRUE(Cut(mesh, { Vec2f(0.1f, -0.9f), Vec2f(0.1f, 0.9f) }, true));

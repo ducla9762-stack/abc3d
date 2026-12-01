@@ -3,6 +3,24 @@
 #include "scene.h"
 #include <algorithm>
 
+// AI generated for world scaling.
+Matrix3f ReferenceImage::RotationMatrix() const {
+	// Match the image shader's Euler rotation order and signs.
+	Matrix3f rx, ry, rz;
+	rx.SetRotationX(-degreesToRadians(rotation.x));
+	ry.SetRotationY(-degreesToRadians(rotation.y));
+	rz.SetRotationZ(-degreesToRadians(rotation.z));
+	return rz * ry * rx;
+}
+
+// AI generated for world scaling.
+void ReferenceImage::ScaleWorld(const Vec3f& factors) {
+	const Matrix3f rot = RotationMatrix();
+	const Matrix3f inverse = rot.GetTranspose();
+	planeX = inverse * ((rot * planeX) * factors);
+	planeY = inverse * ((rot * planeY) * factors);
+}
+
 Scene::~Scene() {
 	Clear(); 
 }

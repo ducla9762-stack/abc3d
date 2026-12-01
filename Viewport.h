@@ -404,7 +404,8 @@ private:
 			for (const ReferenceImage& image : scene.ReferenceImages()) {
 				auto texture = referenceTextureIndices.find(image.id);
 				if (image.isNull() || !image.visible || texture == referenceTextureIndices.end()) continue;
-				imageRenderer.DrawPick(image.position, image.rotation, image.scale, image.id, texture->second);
+				imageRenderer.DrawPick(image.position, image.rotation, image.scale, image.id, texture->second,
+					image.planeX, image.planeY); // AI modified for world scaling.
 			}
 			imageRenderer.EndPickPass(targetFramebuffer, pixelWidth, pixelHeight);
 			for (const ReferenceImage& image : scene.ReferenceImages()) {
@@ -413,7 +414,7 @@ private:
 				imageRenderer.Draw(
 					image.position, image.rotation, image.scale, image.opacity,
 					selectionManager.hasSelectedReferenceImage(image.id), renderer.SelectionColor(), texture->second,
-					targetFramebuffer, pixelWidth, pixelHeight
+					targetFramebuffer, pixelWidth, pixelHeight, image.planeX, image.planeY // AI modified for world scaling.
 				);
 			}
 		}
@@ -1355,6 +1356,9 @@ public slots:
 			reference.position = saved.pos;
 			reference.rotation = saved.rot;
 			reference.scale = saved.scale;
+			// AI generated for world scaling.
+			reference.planeX = saved.planeX;
+			reference.planeY = saved.planeY;
 			reference.opacity = saved.opacity;
 			reference.visible = saved.visible;
 			reference.locked = saved.locked;
@@ -1578,6 +1582,9 @@ public slots:
 			saved.pos = image.position;
 			saved.rot = image.rotation;
 			saved.scale = image.scale;
+			// AI generated for world scaling.
+			saved.planeX = image.planeX;
+			saved.planeY = image.planeY;
 			saved.opacity = image.opacity;
 			saved.visible = image.visible;
 			saved.locked = image.locked;

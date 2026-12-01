@@ -9,6 +9,8 @@
 #include <vector>
 
 #include "mesh.h"
+// AI generated for world scaling.
+#include "scene.h"
 #include "shapes.h"
 
 // Pure math tests. No window, no GL, no files. Three groups:
@@ -525,6 +527,34 @@ TEST(EulerAngles, AxisAngleMatchesSetRotation) {
 }
 
 // --- Transform ----------------------------------------------------------------
+
+// AI generated for world scaling.
+TEST(Transform, ReferenceImageWorldScaleKeepsUnchangedWorldAxesFixed) {
+	ReferenceImage image;
+	image.position = Vec3f(3.0f, -5.0f, 2.0f);
+	image.rotation = Vec3f(25.0f, -35.0f, 45.0f);
+	image.scale = Vec3f(2.0f, 0.75f, 1.0f);
+	const ReferenceImage before = image;
+	const Matrix3f rotation = image.RotationMatrix();
+	const Vec3f factors(2.0f, 1.0f, 0.5f);
+	image.ScaleWorld(factors);
+	// Test all four quad corners with a non-square image aspect ratio, twice.
+	for (int pass = 0; pass < 2; ++pass) {
+		for (float x : {-1.0f, 1.0f}) {
+			for (float y : {-1.0f, 1.0f}) {
+				const float px = x * image.scale.x * 1.6f;
+				const float py = y * image.scale.y;
+				const Vec3f originalOffset = rotation * Vec3f(px, py, 0.0f);
+				const Vec3f expectedFactors = pass == 0 ? factors : factors * factors;
+				const Vec3f actual = image.position + rotation * (image.planeX * px + image.planeY * py);
+				EXPECT_TRUE(Near(actual, before.position + originalOffset * expectedFactors, kLooseEps));
+			}
+		}
+		image.ScaleWorld(factors);
+	}
+	EXPECT_EQ(image.position, before.position);
+	EXPECT_EQ(image.rotation, before.rotation);
+}
 
 TEST(Transform, DefaultIsIdentity) {
 	HalfEdgeMesh mesh;

@@ -30,10 +30,10 @@ Viewport::Viewport(QWidget *parent)
 	elementButtons[2] = new QPushButton(QIcon("assets/icons/face.svg"), "", this);
 	elementButtons[3] = new QPushButton(QIcon("assets/icons/object.svg"), "", this);
 
-	elementButtons[0]->setToolTip("<b> Vertex Selection </b> <br> '1' Key shortcut");
-	elementButtons[1]->setToolTip("<b> Edge Selection </b> <br> '2' Key shortcut");
-	elementButtons[2]->setToolTip("<b> Face Selection </b> <br> '3' Key shortcut");
-	elementButtons[3]->setToolTip("<b> Object Selection </b> <br> '4' Key shortcut");
+	elementButtons[0]->setToolTip("<b> Vertex Selection </b> <br> '1' Key Shortcut");
+	elementButtons[1]->setToolTip("<b> Edge Selection </b> <br> '2' Key Shortcut");
+	elementButtons[2]->setToolTip("<b> Face Selection </b> <br> '3' Key Shortcut");
+	elementButtons[3]->setToolTip("<b> Object Selection </b> <br> '4' Key Shortcut");
 
 	QObject::connect(elementButtons[0], &QPushButton::released, this, &Viewport::setElementVertex);
 	QObject::connect(elementButtons[1], &QPushButton::released, this, &Viewport::setElementEdge);
@@ -1587,18 +1587,32 @@ bool Viewport::scaleDrag() {
 		if (item.isReferenceImage()) {
 			ReferenceImage* image = scene.FindReferenceImage(item.componentId);
 			if (image && !image->locked) {
-				image->scale += Vec3f(factor);
-				image->scale.x = std::max(0.001f, image->scale.x);
-				image->scale.y = std::max(0.001f, image->scale.y);
-				image->scale.z = std::max(0.001f, image->scale.z);
+				// AI generated for world scaling.
+				if (localScale) {
+					image->scale += Vec3f(factor);
+					image->scale.x = std::max(0.001f, image->scale.x);
+					image->scale.y = std::max(0.001f, image->scale.y);
+					image->scale.z = std::max(0.001f, image->scale.z);
+				}
+				else {
+					image->ScaleWorld(Vec3f(std::max(0.001f, 1.0f + factor)));
+				}
 			}
 		}
 		else if (item.meshId < scene.MeshCount()) {
-			scene[item.meshId]->AddScale(factor);
+			// AI generated for world scaling.
+			if (localScale) {
+				scene[item.meshId]->AddScale(factor);
+			}
+			else {
+				scene[item.meshId]->ScaleWorld(Vec3f(std::max(0.001f, 1.0f + factor)));
+			}
 		}
 	}
 
-	renderer.UpdateTransforms();
+	if (localScale) renderer.UpdateTransforms(); // AI modified for world scaling.
+	// AI generated for world scaling.
+	else renderer.UpdateGeometry();
 
 	return true;
 }
@@ -1658,15 +1672,24 @@ bool Viewport::scaleSelectedComponents(float amount, uint axis, bool uniform) {
 		factors[axis] = multiplier;
 	}
 
+	// AI generated for world scaling.
+	bool scaled = false;
 	// Scale all the relevant vertices by factor.
 	for (auto& [meshId, vertices] : selectedVertices) {
 		HalfEdgeMesh* mesh = scene[meshId];
 		std::vector<uint> vertexIds(vertices.begin(), vertices.end());
 		const Vec3f pivot = pivotSums[meshId] / float(pivotCounts[meshId]);
-		mesh->ScaleVertices(vertexIds, pivot, factors);
+		// AI generated for world scaling.
+		if (localScale || uniform) {
+			mesh->ScaleVertices(vertexIds, pivot, factors);
+			scaled = true;
+		}
+		else {
+			scaled = mesh->ScaleVerticesWorld(vertexIds, pivot, factors) || scaled;
+		}
 	}
 
-	return true;
+	return scaled; // AI modified for world scaling.
 }
 
 bool Viewport::rotateDrag() {
@@ -1950,10 +1973,7 @@ bool Viewport::scaleGizmoDrag() {
 	const Element activeElement = selectionManager.getActiveElement();
 	// If we are scaling edges or faces
 	if (activeElement == EDGE || activeElement == FACE) {
-		if (!localScale) {
-			return false;
-		}
-		scaled = scaleSelectedComponents(factor, draggedGizmoAxis, false);
+		scaled = scaleSelectedComponents(factor, draggedGizmoAxis, false); // AI modified for world scaling.
 	}
 	// Else we are scaling meshes.
 	else {
@@ -1961,23 +1981,39 @@ bool Viewport::scaleGizmoDrag() {
 			if (item.isReferenceImage()) {
 				ReferenceImage* image = scene.FindReferenceImage(item.componentId);
 				if (image && !image->locked && draggedGizmoAxis < 3) {
-					const float newScale = std::max(0.001f, image->scale[draggedGizmoAxis] + factor);
-					image->scale[draggedGizmoAxis] = newScale;
+					// AI generated for world scaling.
+					if (localScale) {
+						const float newScale = std::max(0.001f, image->scale[draggedGizmoAxis] + factor);
+						image->scale[draggedGizmoAxis] = newScale;
+					}
+					else {
+						Vec3f factors(1.0f);
+						factors[draggedGizmoAxis] = std::max(0.001f, 1.0f + factor);
+						image->ScaleWorld(factors);
+					}
 					scaled = true;
 				}
 				continue;
 			}
 			if (item.meshId < scene.MeshCount()) {
 				HalfEdgeMesh* mesh = scene[item.meshId];
-				const float newScale = std::max(0.001f, mesh->Scale()[draggedGizmoAxis] + factor);
-				mesh->Scale(static_cast<int>(draggedGizmoAxis), newScale);
+				// AI generated for world scaling.
+				if (localScale) {
+					const float newScale = std::max(0.001f, mesh->Scale()[draggedGizmoAxis] + factor);
+					mesh->Scale(static_cast<int>(draggedGizmoAxis), newScale);
+				}
+				else {
+					Vec3f factors(1.0f);
+					factors[draggedGizmoAxis] = std::max(0.001f, 1.0f + factor);
+					mesh->ScaleWorld(factors);
+				}
 				scaled = true;
 			}
 		}
 	}
 
 	if (scaled) {
-		if (activeElement == OBJECT) renderer.UpdateTransforms();
+		if (activeElement == OBJECT && localScale) renderer.UpdateTransforms(); // AI modified for world scaling.
 		else renderer.UpdateGeometry();
 		emitPrimarySelectionScaleChanged();
 	}
@@ -1993,10 +2029,7 @@ Matrix3f Viewport::getGizmoRotation() const {
 		if (item.isReferenceImage()) {
 			const ReferenceImage* image = scene.FindReferenceImage(item.componentId);
 			if (!image) { continue; }
-			rotation.SetRotationZYX(
-				degreesToRadians(image->rotation.x),
-				degreesToRadians(image->rotation.y),
-				degreesToRadians(image->rotation.z));
+			rotation = image->RotationMatrix(); // AI modified for world scaling.
 			break;
 		}
 		if (item.meshId >= scene.MeshCount()) {
@@ -2091,9 +2124,7 @@ void Viewport::updateGizmos() {
 		// A single vertex has no extent to scale, so only that element mode omits
 		// the scale gizmo.
 		const Element activeElement = selectionManager.getActiveElement();
-		const bool componentWorldScale =
-			(activeElement == EDGE || activeElement == FACE) && !localScale;
-		if (!scaleAction || activeElement == VERTEX || componentWorldScale ||
+		if (!scaleAction || activeElement == VERTEX || // AI modified for world scaling.
 			selectedItems.empty()) {
 			renderer.ClearGizmos();
 			return;
@@ -2663,8 +2694,12 @@ void Viewport::openMouseStep() {
 	case TRANSLATE_FREE:
 	case TRANSLATE_AXIS:
 	case TRANSLATE_EDGE:
-	case SCALE:
 		if (!objects) { touchSelectedMeshes(false); } // components only move
+		break;
+	// AI generated for world scaling.
+	case SCALE:
+		// World scaling can shear a rotated object, so it edits mesh vertices too.
+		if (!objects || !localScale) { touchSelectedMeshes(false); }
 		break;
 	default:
 		break; // click tools capture their mesh right before they change it

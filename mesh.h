@@ -691,12 +691,14 @@ public:
 
 	/// <param name="faceId">A face of the mesh.</param>
 	/// <param name="triangulation">Triangulation of the face.</param>
+	/// <remarks>Appends nothing for a deleted or out-of-range face.</remarks>
 	void GetTriangulation(uint faceId, std::vector<Vec3u>& triangulation) const;
 	/// <param name="faceId">A face of the mesh.</param>
 	/// <param name="triangleVertices">Vertices of the face's triangulation.</param>
 	/// <param name="triangleEdges">
 	/// Edges of the face's triangulation. An edge will be MAX_UINT if it does not exist in the mesh.
 	/// </param>
+	/// <remarks>Appends nothing for a deleted or out-of-range face.</remarks>
 	void GetTriangulation(uint faceId, std::vector<Vec3u>& triangleVertices, std::vector<Vec3u>& triangleEdges) const;
 	/// <param name="faceId">A face to permanently triangulate.</param>
 	void TriangulateFace(uint faceId);
@@ -739,6 +741,14 @@ public:
 	void GetFaceVertices(uint faceId, std::vector<uint>& vertices) const;
 	/// <summary>Scales vertices in local space around a local-space pivot.</summary>
 	void ScaleVertices(const std::vector<uint>& vertexIds, const Vec3f& pivot, const Vec3f& factors);
+	// AI generated for world scaling.
+	/// <summary>Scales selected vertices along world axes about a local-space pivot.
+	/// Returns false when the mesh transform is singular. Rotation and scale stay unchanged.</summary>
+	bool ScaleVerticesWorld(const std::vector<uint>& vertexIds, const Vec3f& pivot, const Vec3f& factors);
+	// AI generated for world scaling.
+	/// <summary>Scales the whole mesh along world axes about its object origin.
+	/// Any shear from scaling a rotated mesh is stored in the vertex positions.</summary>
+	void ScaleWorld(const Vec3f& factors);
 	/// <summary>Scales an edge around its midpoint in local space.</summary>
 	void ScaleEdge(uint edgeId, const Vec3f& factors);
 	/// <summary>Scales a face around its centroid in local space.</summary>

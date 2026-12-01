@@ -276,6 +276,30 @@ TEST(DocumentTransaction, VertexPositionsRoundTrip) {
 	EXPECT_TRUE(Matches(doc, after));
 }
 
+// AI generated for world scaling.
+TEST(DocumentTransaction, WorldScaleGeometryAndTransformsRoundTrip) {
+	Doc doc;
+	HalfEdgeMesh* mesh = doc.AddCube();
+	mesh->Rot(Vec3f(20.0f, 30.0f, 45.0f));
+	// This also exercises baking a singular scale into the mesh.
+	mesh->Scale(Vec3f(0.0f, 2.0f, 1.0f));
+	ReferenceImage* image = doc.scene.NewReferenceImage("reference.png");
+	image->rotation = Vec3f(15.0f, -30.0f, 45.0f);
+	const SceneSnapshot before = Snapshot(doc);
+
+	doc.Begin("Scale");
+	doc.step.touchVertexPositions(doc.refs, 0);
+	mesh->ScaleWorld(Vec3f(2.0f, 1.0f, 1.0f));
+	image->ScaleWorld(Vec3f(2.0f, 1.0f, 1.0f));
+	ASSERT_TRUE(doc.Commit());
+	const SceneSnapshot after = Snapshot(doc);
+
+	ASSERT_TRUE(doc.Undo());
+	EXPECT_TRUE(Matches(doc, before));
+	ASSERT_TRUE(doc.Redo());
+	EXPECT_TRUE(Matches(doc, after));
+}
+
 TEST(DocumentTransaction, ReferenceImagesAndDisplayRoundTrip) {
 	Doc doc;
 	ReferenceImage* image = doc.scene.NewReferenceImage("a.png");

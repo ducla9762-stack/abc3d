@@ -20,12 +20,19 @@ struct ReferenceImage {
 	Vec3f position = Vec3f(0.0f);
 	Vec3f rotation = Vec3f(0.0f);
 	Vec3f scale = Vec3f(1.0f);
+	// AI generated for world scaling.
+	// Local quad basis retains shear introduced by world-axis scaling.
+	Vec3f planeX = Vec3f(1.0f, 0.0f, 0.0f);
+	Vec3f planeY = Vec3f(0.0f, 1.0f, 0.0f);
 
 	float opacity = 1.0f;
 	bool visible = true;
 	bool locked = false;
 
 	bool isNull() const { return sourcePath.empty(); }
+	// AI generated for world scaling.
+	Matrix3f RotationMatrix() const;
+	void ScaleWorld(const Vec3f& factors);
 };
 
 class Scene {
