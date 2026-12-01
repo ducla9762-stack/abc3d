@@ -51,6 +51,9 @@ bool WriteSceneFile(const std::string& filePath, const SceneFile& doc) {
 		WriteVec(file, "pos", image.pos);
 		WriteVec(file, "rot", image.rot);
 		WriteVec(file, "scale", image.scale);
+		// AI generated for world scaling.
+		WriteVec(file, "plane_x", image.planeX);
+		WriteVec(file, "plane_y", image.planeY);
 		file << "opacity " << image.opacity << "\n";
 		file << "visible " << (image.visible ? 1 : 0) << "\n";
 		file << "locked " << (image.locked ? 1 : 0) << "\n";
@@ -226,6 +229,11 @@ bool ReadSceneFile(const std::string& filePath, SceneFile& doc) {
 				in >> currentImage.rot.x >> currentImage.rot.y >> currentImage.rot.z;
 			else if (key == "scale")
 				in >> currentImage.scale.x >> currentImage.scale.y >> currentImage.scale.z;
+			// AI generated for world scaling.
+			else if (key == "plane_x")
+				in >> currentImage.planeX.x >> currentImage.planeX.y >> currentImage.planeX.z;
+			else if (key == "plane_y")
+				in >> currentImage.planeY.x >> currentImage.planeY.y >> currentImage.planeY.z;
 			else if (key == "opacity")
 				in >> currentImage.opacity;
 			else if (key == "visible") {

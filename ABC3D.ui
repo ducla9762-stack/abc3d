@@ -908,6 +908,53 @@ QPushButton { background-color: #646464; }
          </widget>
         </item>
         <item>
+         <widget class="QPushButton" name="meshBooleanButton">
+          <property name="minimumSize">
+           <size>
+            <width>46</width>
+            <height>46</height>
+           </size>
+          </property>
+          <property name="maximumSize">
+           <size>
+            <width>46</width>
+            <height>46</height>
+           </size>
+          </property>
+          <property name="contextMenuPolicy">
+           <enum>Qt::ContextMenuPolicy::CustomContextMenu</enum>
+          </property>
+          <property name="toolTip">
+           <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Merge Tool&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Brings up the panel for merge, dissolve, and collapse&lt;br/&gt;&lt;br/&gt;'M' Key Shortcut&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+          </property>
+          <property name="styleSheet">
+           <string notr="true">
+												QPushButton:checked { background-color: red; }
+												QPushButton { background-color: #646464; }
+											</string>
+          </property>
+          <property name="text">
+           <string/>
+          </property>
+          <property name="icon">
+           <iconset>
+            <normaloff>assets/icons/merge.svg</normaloff>assets/icons/merge.svg</iconset>
+          </property>
+          <property name="iconSize">
+           <size>
+            <width>46</width>
+            <height>46</height>
+           </size>
+          </property>
+          <property name="checkable">
+           <bool>true</bool>
+          </property>
+          <property name="autoExclusive">
+           <bool>true</bool>
+          </property>
+         </widget>
+        </item>
+        <item>
          <spacer name="verticalSpacer">
           <property name="orientation">
            <enum>Qt::Orientation::Vertical</enum>
@@ -936,6 +983,7 @@ QPushButton { background-color: #646464; }
        <zorder>insetToolButton</zorder>
        <zorder>roofExtrudeToolButton</zorder>
        <zorder>extrudeToolButton</zorder>
+       <zorder>meshBooleanButton</zorder>
       </widget>
      </widget>
     </item>
@@ -2379,8 +2427,8 @@ QTabBar {border: 0px; }</string>
                <rect>
                 <x>0</x>
                 <y>0</y>
-                <width>168</width>
-                <height>224</height>
+                <width>280</width>
+                <height>600</height>
                </rect>
               </property>
               <layout class="QVBoxLayout" name="verticalLayout_2">
@@ -2601,8 +2649,8 @@ max-height: 2px;</string>
                <rect>
                 <x>0</x>
                 <y>0</y>
-                <width>233</width>
-                <height>549</height>
+                <width>282</width>
+                <height>602</height>
                </rect>
               </property>
               <layout class="QVBoxLayout" name="verticalLayout_14">
@@ -3288,6 +3336,31 @@ padding-bottom: 10px;
            </item>
           </layout>
          </widget>
+         <widget class="QWidget" name="booleanPanel">
+          <layout class="QVBoxLayout" name="verticalLayout_15">
+           <item>
+            <widget class="QPushButton" name="pushButton_2">
+             <property name="text">
+              <string>Merge</string>
+             </property>
+            </widget>
+           </item>
+           <item>
+            <widget class="QPushButton" name="pushButton_3">
+             <property name="text">
+              <string>Intersection</string>
+             </property>
+            </widget>
+           </item>
+           <item>
+            <widget class="QPushButton" name="pushButton">
+             <property name="text">
+              <string>Subtract</string>
+             </property>
+            </widget>
+           </item>
+          </layout>
+         </widget>
         </widget>
        </item>
       </layout>
@@ -3542,6 +3615,9 @@ QMenuBar::item::selected { background-color: red; }
     <slot>setActionInset()</slot>
     <slot>setActionRoofExtrude()</slot>
     <slot>setActionCamera()</slot>
+    <slot>mergeSelection()</slot>
+    <slot>intersectSelection()</slot>
+    <slot>subtractSelection()</slot>
    </slots>
   </customwidget>
   <customwidget>
@@ -3766,8 +3842,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>setActionExtrude()</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>42</x>
-     <y>408</y>
+     <x>41</x>
+     <y>475</y>
     </hint>
     <hint type="destinationlabel">
      <x>692</x>
@@ -3798,8 +3874,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>setActionBevel()</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>10</x>
-     <y>520</y>
+     <x>9</x>
+     <y>464</y>
     </hint>
     <hint type="destinationlabel">
      <x>695</x>
@@ -3814,8 +3890,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>setActionTranslateAxis()</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>46</x>
-     <y>464</y>
+     <x>45</x>
+     <y>408</y>
     </hint>
     <hint type="destinationlabel">
      <x>715</x>
@@ -3926,8 +4002,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>showPropertiesPanel()</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>45</x>
-     <y>408</y>
+     <x>44</x>
+     <y>475</y>
     </hint>
     <hint type="destinationlabel">
      <x>347</x>
@@ -3958,8 +4034,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>showPropertiesPanel()</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>49</x>
-     <y>520</y>
+     <x>48</x>
+     <y>464</y>
     </hint>
     <hint type="destinationlabel">
      <x>525</x>
@@ -4166,8 +4242,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>enableAllElements()</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>29</x>
-     <y>520</y>
+     <x>28</x>
+     <y>464</y>
     </hint>
     <hint type="destinationlabel">
      <x>750</x>
@@ -4182,8 +4258,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>enableAllElements()</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>29</x>
-     <y>408</y>
+     <x>28</x>
+     <y>475</y>
     </hint>
     <hint type="destinationlabel">
      <x>750</x>
@@ -4198,8 +4274,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>enableAllElements()</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>29</x>
-     <y>464</y>
+     <x>28</x>
+     <y>408</y>
     </hint>
     <hint type="destinationlabel">
      <x>750</x>
@@ -4262,8 +4338,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>SetVertexScale(double)</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>1599</x>
-     <y>981</y>
+     <x>1709</x>
+     <y>1003</y>
     </hint>
     <hint type="destinationlabel">
      <x>1324</x>
@@ -4374,8 +4450,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>setCameraModeFree()</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>1599</x>
-     <y>668</y>
+     <x>1709</x>
+     <y>705</y>
     </hint>
     <hint type="destinationlabel">
      <x>607</x>
@@ -4390,8 +4466,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>triangulateSelection()</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>1649</x>
-     <y>744</y>
+     <x>1705</x>
+     <y>885</y>
     </hint>
     <hint type="destinationlabel">
      <x>718</x>
@@ -4422,8 +4498,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>SetEdgeColor(Vec3f)</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>1599</x>
-     <y>1084</y>
+     <x>1709</x>
+     <y>1110</y>
     </hint>
     <hint type="destinationlabel">
      <x>1350</x>
@@ -4439,7 +4515,7 @@ QMenuBar::item::selected { background-color: red; }
    <hints>
     <hint type="sourcelabel">
      <x>1599</x>
-     <y>876</y>
+     <y>931</y>
     </hint>
     <hint type="destinationlabel">
      <x>694</x>
@@ -4454,8 +4530,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>SetBackgroundColor(Vec3f)</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>1599</x>
-     <y>1084</y>
+     <x>1709</x>
+     <y>1138</y>
     </hint>
     <hint type="destinationlabel">
      <x>1331</x>
@@ -4470,8 +4546,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>tessellateSelection()</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>1649</x>
-     <y>676</y>
+     <x>1705</x>
+     <y>723</y>
     </hint>
     <hint type="destinationlabel">
      <x>696</x>
@@ -4486,8 +4562,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>SetEdgeVisibility(bool)</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>1599</x>
-     <y>876</y>
+     <x>1704</x>
+     <y>931</y>
     </hint>
     <hint type="destinationlabel">
      <x>1320</x>
@@ -4551,7 +4627,7 @@ QMenuBar::item::selected { background-color: red; }
    <hints>
     <hint type="sourcelabel">
      <x>1599</x>
-     <y>876</y>
+     <y>903</y>
     </hint>
     <hint type="destinationlabel">
      <x>801</x>
@@ -4566,8 +4642,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>SetFaceColor(Vec3f)</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>1599</x>
-     <y>1084</y>
+     <x>1589</x>
+     <y>1110</y>
     </hint>
     <hint type="destinationlabel">
      <x>1206</x>
@@ -4630,8 +4706,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>SetFOV(double)</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>1599</x>
-     <y>981</y>
+     <x>1709</x>
+     <y>1034</y>
     </hint>
     <hint type="destinationlabel">
      <x>1334</x>
@@ -4678,8 +4754,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>SetSurfaceVisibility(bool)</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>1599</x>
-     <y>876</y>
+     <x>1704</x>
+     <y>903</y>
     </hint>
     <hint type="destinationlabel">
      <x>1334</x>
@@ -4710,8 +4786,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>SetSelectColor(Vec3f)</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>1578</x>
-     <y>1070</y>
+     <x>1589</x>
+     <y>1166</y>
     </hint>
     <hint type="destinationlabel">
      <x>1294</x>
@@ -4726,8 +4802,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>SetHoverColor(Vec3f)</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>1599</x>
-     <y>1084</y>
+     <x>1709</x>
+     <y>1166</y>
     </hint>
     <hint type="destinationlabel">
      <x>88</x>
@@ -4742,8 +4818,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>flipSelection()</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>1649</x>
-     <y>778</y>
+     <x>1705</x>
+     <y>966</y>
     </hint>
     <hint type="destinationlabel">
      <x>674</x>
@@ -4774,8 +4850,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>SetEdgeRadius(double)</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>1599</x>
-     <y>981</y>
+     <x>1709</x>
+     <y>972</y>
     </hint>
     <hint type="destinationlabel">
      <x>1310</x>
@@ -4838,8 +4914,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>SetVertexColor(Vec3f)</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>1599</x>
-     <y>1084</y>
+     <x>1589</x>
+     <y>1138</y>
     </hint>
     <hint type="destinationlabel">
      <x>1331</x>
@@ -4902,8 +4978,8 @@ QMenuBar::item::selected { background-color: red; }
    <slot>subdivideSelection()</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>1649</x>
-     <y>710</y>
+     <x>1705</x>
+     <y>804</y>
     </hint>
     <hint type="destinationlabel">
      <x>724</x>
@@ -5015,7 +5091,7 @@ QMenuBar::item::selected { background-color: red; }
    <hints>
     <hint type="sourcelabel">
      <x>1599</x>
-     <y>668</y>
+     <y>705</y>
     </hint>
     <hint type="destinationlabel">
      <x>738</x>
@@ -5046,7 +5122,7 @@ QMenuBar::item::selected { background-color: red; }
    <slot>setPrimaryCamParam(Vec3f)</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>1712</x>
+     <x>1709</x>
      <y>826</y>
     </hint>
     <hint type="destinationlabel">
@@ -5066,7 +5142,7 @@ QMenuBar::item::selected { background-color: red; }
      <y>722</y>
     </hint>
     <hint type="destinationlabel">
-     <x>1712</x>
+     <x>1709</x>
      <y>826</y>
     </hint>
    </hints>
@@ -5228,6 +5304,70 @@ QMenuBar::item::selected { background-color: red; }
     <hint type="destinationlabel">
      <x>770</x>
      <y>633</y>
+    </hint>
+   </hints>
+  </connection>
+  <connection>
+   <sender>pushButton_2</sender>
+   <signal>released()</signal>
+   <receiver>viewport</receiver>
+   <slot>mergeSelection()</slot>
+   <hints>
+    <hint type="sourcelabel">
+     <x>1579</x>
+     <y>788</y>
+    </hint>
+    <hint type="destinationlabel">
+     <x>1411</x>
+     <y>790</y>
+    </hint>
+   </hints>
+  </connection>
+  <connection>
+   <sender>pushButton_3</sender>
+   <signal>released()</signal>
+   <receiver>viewport</receiver>
+   <slot>intersectSelection()</slot>
+   <hints>
+    <hint type="sourcelabel">
+     <x>1550</x>
+     <y>937</y>
+    </hint>
+    <hint type="destinationlabel">
+     <x>1354</x>
+     <y>929</y>
+    </hint>
+   </hints>
+  </connection>
+  <connection>
+   <sender>pushButton</sender>
+   <signal>released()</signal>
+   <receiver>viewport</receiver>
+   <slot>subtractSelection()</slot>
+   <hints>
+    <hint type="sourcelabel">
+     <x>1543</x>
+     <y>1089</y>
+    </hint>
+    <hint type="destinationlabel">
+     <x>1353</x>
+     <y>1076</y>
+    </hint>
+   </hints>
+  </connection>
+  <connection>
+   <sender>meshBooleanButton</sender>
+   <signal>released()</signal>
+   <receiver>viewport</receiver>
+   <slot>setActionTranslateAxis()</slot>
+   <hints>
+    <hint type="sourcelabel">
+     <x>28</x>
+     <y>829</y>
+    </hint>
+    <hint type="destinationlabel">
+     <x>203</x>
+     <y>828</y>
     </hint>
    </hints>
   </connection>
