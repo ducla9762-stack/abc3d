@@ -6,8 +6,8 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>461</width>
-    <height>588</height>
+    <width>372</width>
+    <height>688</height>
    </rect>
   </property>
   <property name="palette">
@@ -213,21 +213,22 @@
    <string>Dialog</string>
   </property>
   <property name="styleSheet">
-   <string notr="true">background-color: #1c1c1c;
-border: 1px solid white;
-color: white;</string>
+   <string notr="true">border: 1px solid white;</string>
   </property>
   <widget class="QPushButton" name="loadProjectButton">
    <property name="geometry">
     <rect>
      <x>20</x>
-     <y>330</y>
+     <y>520</y>
      <width>80</width>
      <height>24</height>
     </rect>
    </property>
    <property name="styleSheet">
-    <string notr="true">border-radius: 5px;</string>
+    <string notr="true">border-radius: 5px;
+background-color: #1c1c1c;
+border: 1px solid white;
+color: white;</string>
    </property>
    <property name="text">
     <string>Load Project</string>
@@ -237,13 +238,16 @@ color: white;</string>
    <property name="geometry">
     <rect>
      <x>20</x>
-     <y>290</y>
+     <y>440</y>
      <width>80</width>
      <height>24</height>
     </rect>
    </property>
    <property name="styleSheet">
-    <string notr="true">border-radius: 5px;</string>
+    <string notr="true">border-radius: 5px;
+background-color: #1c1c1c;
+border: 1px solid white;
+color: white;</string>
    </property>
    <property name="text">
     <string>Load Model</string>
@@ -252,14 +256,17 @@ color: white;</string>
   <widget class="QPushButton" name="websiteButton">
    <property name="geometry">
     <rect>
-     <x>340</x>
-     <y>290</y>
+     <x>270</x>
+     <y>440</y>
      <width>80</width>
      <height>24</height>
     </rect>
    </property>
    <property name="styleSheet">
-    <string notr="true">border-radius: 5px;</string>
+    <string notr="true">border-radius: 5px;
+background-color: #1c1c1c;
+border: 1px solid white;
+color: white;</string>
    </property>
    <property name="text">
     <string>Our Website</string>
@@ -270,14 +277,40 @@ color: white;</string>
     <rect>
      <x>0</x>
      <y>0</y>
-     <width>461</width>
-     <height>171</height>
+     <width>371</width>
+     <height>360</height>
     </rect>
+   </property>
+   <property name="minimumSize">
+    <size>
+     <width>371</width>
+     <height>360</height>
+    </size>
+   </property>
+   <property name="maximumSize">
+    <size>
+     <width>371</width>
+     <height>360</height>
+    </size>
    </property>
    <property name="font">
     <font>
      <family>Sitka Text</family>
     </font>
+   </property>
+   <property name="styleSheet">
+    <string notr="true">padding: 10px;
+background-color: #3d3d3d;
+color: white;</string>
+   </property>
+   <property name="verticalScrollBarPolicy">
+    <enum>Qt::ScrollBarPolicy::ScrollBarAlwaysOff</enum>
+   </property>
+   <property name="horizontalScrollBarPolicy">
+    <enum>Qt::ScrollBarPolicy::ScrollBarAlwaysOff</enum>
+   </property>
+   <property name="readOnly">
+    <bool>true</bool>
    </property>
    <property name="html">
     <string>&lt;!DOCTYPE HTML PUBLIC &quot;-//W3C//DTD HTML 4.0//EN&quot; &quot;http://www.w3.org/TR/REC-html40/strict.dtd&quot;&gt;
@@ -287,9 +320,8 @@ hr { height: 1px; border-width: 0; }
 li.unchecked::marker { content: &quot;\2610&quot;; }
 li.checked::marker { content: &quot;\2612&quot;; }
 &lt;/style&gt;&lt;/head&gt;&lt;body style=&quot; font-family:'Sitka Text'; font-size:9pt; font-weight:400; font-style:normal;&quot;&gt;
-&lt;p align=&quot;center&quot; style=&quot; margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;&quot;&gt;&lt;span style=&quot; font-family:'Segoe UI'; font-size:36pt; color:#ffffff;&quot;&gt;Welcome to ABC3D!&lt;/span&gt;&lt;/p&gt;
-&lt;p style=&quot;-qt-paragraph-type:empty; margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; font-family:'Segoe UI'; color:#ffffff;&quot;&gt;&lt;br /&gt;&lt;/p&gt;
-&lt;p style=&quot; margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;&quot;&gt;&lt;span style=&quot; font-family:'Segoe UI'; color:#ffffff;&quot;&gt;This is a 3D modeling software made to help you learn and have fun.&lt;/span&gt;&lt;/p&gt;
+&lt;p align=&quot;center&quot; style=&quot; margin-top:12px; margin-bottom:12px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;&quot;&gt;&lt;img src=&quot;assets\icons\ABC3D-Vertical_Logo&quot; alt=&quot;ABC3D Logo&quot; /&gt;&lt;br /&gt;&lt;/p&gt;
+&lt;p style=&quot; margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;&quot;&gt;&lt;span style=&quot; font-family:'Segoe UI'; color:#ffffff;&quot;&gt;Welcome! This is a 3D modeling software made to help you learn and have fun.&lt;/span&gt;&lt;/p&gt;
 &lt;p style=&quot;-qt-paragraph-type:empty; margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; font-family:'Segoe UI'; color:#ffffff;&quot;&gt;&lt;br /&gt;&lt;/p&gt;
 &lt;p style=&quot; margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;&quot;&gt;&lt;span style=&quot; font-family:'Segoe UI'; color:#ffffff;&quot;&gt;Use the &amp;quot;help&amp;quot; panel for instructions on how to use the program and the &amp;quot;tutorial&amp;quot; panel for in-depth modeling lessons.&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
    </property>
@@ -297,14 +329,17 @@ li.checked::marker { content: &quot;\2612&quot;; }
   <widget class="QPushButton" name="startButton">
    <property name="geometry">
     <rect>
-     <x>340</x>
-     <y>540</y>
-     <width>81</width>
+     <x>200</x>
+     <y>640</y>
+     <width>150</width>
      <height>31</height>
     </rect>
    </property>
    <property name="styleSheet">
-    <string notr="true">border-radius: 5px;</string>
+    <string notr="true">border-radius: 5px;
+background-color: #1c1c1c;
+border: 1px solid white;
+color: white;</string>
    </property>
    <property name="text">
     <string>Start</string>
