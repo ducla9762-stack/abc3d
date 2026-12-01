@@ -17,10 +17,15 @@ There are two ways to run ABC3D. The first is to download and run the installer 
 
 ## Running the Code
 1. Pull the repository
-2. Open ABC3D.sln in Visual Studio
-3. Download the Qt installer: https://www.qt.io/development/download-qt-installer-oss
-4. Install Qt for development, Qt 6.11.2 MSVC 2022 64-bit to C:\Qt
-5. Install Qt Visual Studio tools: https://doc.qt.io/qtvstools/qtvstools-how-to-install.html
-6. In Visual Studio go to Extensions -> Qt VS Tools -> Qt Versions and import a Qt version.
-7. Ensure cmake --version works in the terminal and CMAKE is on PATH.
-8. Run in Debug or Release x64
+2. Ensure Visual Studio Desktop development with C++, MSVC v143, and a Windows SDK is installed.
+3. Open ABC3D.sln in Visual Studio
+4. Download the Qt installer: https://www.qt.io/development/download-qt-installer-oss
+5. Install Qt for development, Qt 6.11.2 MSVC 2022 64-bit to C:\Qt
+6. Install Qt Visual Studio tools: https://doc.qt.io/qtvstools/qtvstools-how-to-install.html
+7. In Visual Studio go to Extensions -> Qt VS Tools -> Qt Versions and import 6.11.2_msvc2022_64.
+8. Ensure cmake --version works in the terminal, and that it is 3.27 or newer, and CMAKE is on PATH.
+9. Ensure Git --version works in the terminal and Git is on PATH.
+10. Restart Visual Studio after installing Qt Visual Studio Tools or changing PATH.
+11. Run in Debug or Release x64
+
+Note that the first build requires an internet connection and may take a while as ABC3D needs to acquire and build dependencies. Subsequent builds will not take this long as ABC3D will reuse those dependencies.
