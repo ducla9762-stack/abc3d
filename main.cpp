@@ -6,9 +6,14 @@
 #include <QToolTip>
 #include <QColor>
 #include <QPalette>
+#include "tools/check-cgal.h"
+#include <cstring>
 
 int main(int argc, char *argv[])
 {
+    if (argc == 2 && std::strcmp(argv[1], "--check-cgal") == 0) {
+        return CheckCgalOperations();
+    }
     QApplication app(argc, argv);
     app.setWindowIcon(QIcon(":/ABC3D/app.ico"));
 

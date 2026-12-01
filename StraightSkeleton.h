@@ -9,8 +9,8 @@
 
 #ifdef CGAL_AVAILABLE
 
-#include <CGAL/point_2.h>
-#include <CGAL/straight_skeleton_2.h>
+#include <CGAL/Point_2.h>
+#include <CGAL/Straight_skeleton_2.h>
 #include <CGAL/create_straight_skeleton_2.h>
 #include <CGAL/create_offset_polygons_2.h>
 
@@ -238,7 +238,7 @@ private:
 				HalfEdgeMesh::HalfEdge& edge = mesh.edges[it->id()];
 
 				edge.twin = twinId;
-				edge.face = it->face()->id();
+				edge.face = it->face()->id() + faceOffset;
 				edge.prev = it->prev()->id();
 				edge.orig = it->prev()->vertex()->id();
 
@@ -253,7 +253,7 @@ private:
 					edge.dest = mesh.NewVertex(projectFromUV(pt, first, info.u, info.v), nextId);
 					edge.next = nextId;
 
-					twin.face = it->opposite()->face()->id();
+					twin.face = it->opposite()->face()->id() + faceOffset;
 					twin.next = it->opposite()->next()->id();
 					twin.orig = edge.dest;
 					twin.dest = edge.orig;
@@ -292,7 +292,7 @@ private:
 				float debug1 = it->prev()->vertex()->time();
 				edge.twin = it->opposite()->id();
 			}
-			edge.face = it->face()->id() == it->face()->id() + faceOffset;
+			edge.face = it->face()->id() + faceOffset;
 			edge.next = it->next()->id();
 			edge.prev = it->prev()->id();
 		}
