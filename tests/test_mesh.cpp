@@ -302,6 +302,102 @@ TEST(HalfEdgeMeshScale, FaceScalesOnlyItsSharedBoundaryVertices) {
 	EXPECT_TRUE(IsValid(mesh));
 }
 
+// AI generated for world scaling.
+TEST(HalfEdgeMeshScale, WorldAxesScaleRotatedObjectsWithoutMovingTheirOrigins) {
+	for (uint axis = 0; axis < 3; ++axis) {
+		HalfEdgeMesh mesh = Cube();
+		mesh.Pos(Vec3f(3.0f, -4.0f, 5.0f));
+		mesh.Rot(Vec3f(23.0f, -37.0f, 45.0f));
+		mesh.Scale(Vec3f(2.0f, 0.5f, -1.5f));
+		const HalfEdgeMesh before = mesh;
+		Vec3f factors(1.0f);
+		factors[axis] = 1.75f;
+
+		mesh.ScaleWorld(factors);
+
+		ExpectVec3Near(mesh.Pos(), before.Pos());
+		ExpectVec3Near(mesh.Rot(), before.Rot());
+		ExpectVec3Near(mesh.Scale(), before.Scale());
+		for (uint i = 0; i < mesh.VertexCount(); ++i) {
+			const Vec3f offset = before.getTransform3x3() * before.VertexPositions()[i];
+			ExpectVec3Near(mesh.LocalPosToWorldPos(mesh.GetVertexPosition(i)),
+				before.Pos() + offset * factors);
+		}
+		EXPECT_TRUE(IsValid(mesh));
+	}
+}
+
+// AI generated for world scaling.
+TEST(HalfEdgeMeshScale, WorldScaleCanShearAndThenReverseARotatedCube) {
+	HalfEdgeMesh mesh = Cube();
+	mesh.Rot(Vec3f(0.0f, 0.0f, 45.0f));
+	const HalfEdgeMesh before = mesh;
+
+	mesh.ScaleWorld(Vec3f(2.0f, 1.0f, 1.0f));
+	// A world X stretch turns the rotated square into a parallelogram.
+	const Matrix3f transform = mesh.getTransform3x3();
+	const Vec3f x = transform * (mesh.GetVertexPosition(4) - mesh.GetVertexPosition(0));
+	const Vec3f y = transform * (mesh.GetVertexPosition(1) - mesh.GetVertexPosition(0));
+	EXPECT_GT(std::abs(x.Dot(y)), 0.1f);
+
+	mesh.ScaleWorld(Vec3f(0.5f, 1.0f, 1.0f));
+	for (uint i = 0; i < mesh.VertexCount(); ++i) {
+		ExpectVec3Near(mesh.GetVertexPosition(i), before.VertexPositions()[i]);
+	}
+}
+
+// AI generated for world scaling.
+TEST(HalfEdgeMeshScale, WorldComponentScaleKeepsPivotAndUnselectedVerticesFixed) {
+	HalfEdgeMesh mesh = Cube();
+	mesh.Pos(Vec3f(10.0f, -3.0f, 2.0f));
+	mesh.Rot(Vec3f(20.0f, 30.0f, 40.0f));
+	mesh.Scale(Vec3f(2.0f, 0.75f, 3.0f));
+	const HalfEdgeMesh before = mesh;
+	std::vector<uint> vertices;
+	mesh.GetFaceVertices(0, vertices);
+	const std::unordered_set<uint> selected(vertices.begin(), vertices.end());
+	const Vec3f pivot = mesh.faceCentroid(0);
+	const Vec3f worldPivot = mesh.LocalPosToWorldPos(pivot);
+	const Vec3f factors(2.0f, 1.0f, 0.5f);
+	// Shared vertices must only be scaled once, and stale IDs must be ignored.
+	vertices.push_back(vertices.front());
+	vertices.push_back(MAX_UINT);
+
+	ASSERT_TRUE(mesh.ScaleVerticesWorld(vertices, pivot, factors));
+
+	for (uint i = 0; i < mesh.VertexCount(); ++i) {
+		const Vec3f original = before.getTransform3x3() * before.VertexPositions()[i] + before.Pos();
+		const Vec3f expected = selected.count(i)
+			? worldPivot + (original - worldPivot) * factors : original;
+		ExpectVec3Near(mesh.LocalPosToWorldPos(mesh.GetVertexPosition(i)), expected);
+	}
+	ExpectVec3Near(mesh.LocalPosToWorldPos(mesh.faceCentroid(0)), worldPivot);
+	EXPECT_TRUE(IsValid(mesh));
+}
+
+// AI generated for world scaling.
+TEST(HalfEdgeMeshScale, WorldObjectScaleHandlesCollapsedTransform) {
+	HalfEdgeMesh mesh = Cube();
+	mesh.Rot(Vec3f(0.0f, 0.0f, 45.0f));
+	mesh.Scale(Vec3f(0.0f, 2.0f, 1.0f));
+	const HalfEdgeMesh before = mesh;
+	const Vec3f factors(2.0f, 1.0f, 1.0f);
+	mesh.ScaleWorld(factors);
+	for (uint i = 0; i < mesh.VertexCount(); ++i) {
+		ExpectVec3Near(mesh.LocalPosToWorldPos(mesh.GetVertexPosition(i)),
+			(before.getTransform3x3() * before.VertexPositions()[i]) * factors);
+	}
+}
+
+// AI generated for world scaling.
+TEST(HalfEdgeMeshScale, WorldComponentsRejectSingularTransformWithoutChangingVertices) {
+	HalfEdgeMesh mesh = Cube();
+	mesh.Scale(Vec3f(0.0f, 1.0f, 1.0f));
+	const HalfEdgeMesh before = mesh;
+	EXPECT_FALSE(mesh.ScaleVerticesWorld({0, 1}, Vec3f(0.0f), Vec3f(2.0f)));
+	EXPECT_TRUE(mesh.SameState(before));
+}
+
 // --- Extrude ---------------------------------------------------------------
 
 TEST(MeshInvariants, ExtrudeKeepsCubeValid) {

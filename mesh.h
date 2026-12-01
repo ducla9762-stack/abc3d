@@ -741,6 +741,14 @@ public:
 	void GetFaceVertices(uint faceId, std::vector<uint>& vertices) const;
 	/// <summary>Scales vertices in local space around a local-space pivot.</summary>
 	void ScaleVertices(const std::vector<uint>& vertexIds, const Vec3f& pivot, const Vec3f& factors);
+	// AI generated for world scaling.
+	/// <summary>Scales selected vertices along world axes about a local-space pivot.
+	/// Returns false when the mesh transform is singular. Rotation and scale stay unchanged.</summary>
+	bool ScaleVerticesWorld(const std::vector<uint>& vertexIds, const Vec3f& pivot, const Vec3f& factors);
+	// AI generated for world scaling.
+	/// <summary>Scales the whole mesh along world axes about its object origin.
+	/// Any shear from scaling a rotated mesh is stored in the vertex positions.</summary>
+	void ScaleWorld(const Vec3f& factors);
 	/// <summary>Scales an edge around its midpoint in local space.</summary>
 	void ScaleEdge(uint edgeId, const Vec3f& factors);
 	/// <summary>Scales a face around its centroid in local space.</summary>

@@ -417,6 +417,41 @@ namespace {
 }
 
 //Write -> Read -> Expect same for scene
+// AI generated for world scaling.
+TEST(SceneFile, WorldScaledReferenceImageBasisRoundTrips) {
+	const std::string path = TempPath("world_scaled_image.abc3d");
+	SceneFile doc;
+	SceneFileReferenceImage image;
+	image.path = "reference.png";
+	image.rot = Vec3f(25.0f, 35.0f, 45.0f);
+	image.planeX = Vec3f(1.5f, 0.5f, 0.25f);
+	image.planeY = Vec3f(0.5f, 1.5f, -0.25f);
+	doc.referenceImages.push_back(image);
+	ASSERT_TRUE(WriteSceneFile(path, doc));
+	SceneFile reloaded;
+	ASSERT_TRUE(ReadSceneFile(path, reloaded));
+	ASSERT_EQ(reloaded.referenceImages.size(), 1u);
+	EXPECT_EQ(reloaded.referenceImages.front().planeX, image.planeX);
+	EXPECT_EQ(reloaded.referenceImages.front().planeY, image.planeY);
+	std::filesystem::remove(path);
+}
+
+// AI generated for world scaling.
+TEST(SceneFile, OlderReferenceImagesDefaultToRectangularBasis) {
+	const std::string path = TempPath("old_reference_image.abc3d");
+	{
+		std::ofstream file(path);
+		file << "ABC3D 2\n[reference_image id=0 path=\"reference.png\"]\n"
+			<< "scale 1 1 1\n[end]\n";
+	}
+	SceneFile reloaded;
+	ASSERT_TRUE(ReadSceneFile(path, reloaded));
+	ASSERT_EQ(reloaded.referenceImages.size(), 1u);
+	EXPECT_EQ(reloaded.referenceImages.front().planeX, Vec3f(1.0f, 0.0f, 0.0f));
+	EXPECT_EQ(reloaded.referenceImages.front().planeY, Vec3f(0.0f, 1.0f, 0.0f));
+	std::filesystem::remove(path);
+}
+
 TEST(SceneFile, WriteThenReadIsIdentical){
 	const std::string path = TempPath("x.abc3d");
 	const SceneFile original = BuildTestScene(); 

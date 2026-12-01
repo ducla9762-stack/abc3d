@@ -1425,6 +1425,33 @@ void HalfEdgeMesh::ScaleVertices(const std::vector<uint>& vertexIds, const Vec3f
 	}
 }
 
+// AI generated for world scaling.
+bool HalfEdgeMesh::ScaleVerticesWorld(const std::vector<uint>& vertexIds, const Vec3f& pivot,
+	const Vec3f& factors) {
+	const Matrix3f transform = getTransform3x3();
+	if (transform.GetDeterminant() == 0.0f) { return false; }
+	const Matrix3f inverse = transform.GetInverse();
+	std::unordered_set<uint> uniqueVertices(vertexIds.begin(), vertexIds.end());
+	for (uint vertexId : uniqueVertices) {
+		if (vertexId >= vertPos.size()) { continue; }
+		const Vec3f worldOffset = transform * (vertPos[vertexId] - pivot);
+		vertPos[vertexId] = pivot + inverse * (worldOffset * factors);
+	}
+	return true;
+}
+
+// AI generated for world scaling.
+void HalfEdgeMesh::ScaleWorld(const Vec3f& factors) {
+	// Bake a collapsed scale before inverting; an object with a zero scale axis
+	// can still be stretched along world axes after it has been rotated.
+	if (scale.x == 0.0f || scale.y == 0.0f || scale.z == 0.0f) { BakeScale(); }
+	const Matrix3f transform = getTransform3x3();
+	const Matrix3f inverse = transform.GetInverse();
+	for (Vec3f& vertex : vertPos) {
+		vertex = inverse * ((transform * vertex) * factors);
+	}
+}
+
 void HalfEdgeMesh::ScaleEdge(uint edgeId, const Vec3f& factors) {
 	std::vector<uint> vertices;
 	vertices.reserve(2);
