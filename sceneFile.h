@@ -30,6 +30,9 @@ struct SceneFileReferenceImage {
 	Vec3f pos = Vec3f(0.0f);
 	Vec3f rot = Vec3f(0.0f);
 	Vec3f scale = Vec3f(1.0f);
+	// AI generated for world scaling.
+	Vec3f planeX = Vec3f(1.0f, 0.0f, 0.0f);
+	Vec3f planeY = Vec3f(0.0f, 1.0f, 0.0f);
 	float opacity = 1.0f;
 	bool visible = true;
 	bool locked = false;

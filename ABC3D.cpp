@@ -29,6 +29,23 @@ ABC3D::ABC3D(QWidget *parent)
     ui.helpTree->show();
     ui.helpStack->setCurrentIndex(1);
     ui.helpBrowser->setReadOnly(true);
+    ui.helpBrowser->document()->setDocumentMargin(10);
+    ui.helpBrowser->setOpenLinks(false);
+    ui.helpBrowser->setOpenExternalLinks(false);
+    ui.helpBrowser->setUndoRedoEnabled(false);
+    ui.helpBrowser->setStyleSheet("");
+    ui.helpBrowser->viewport()->setStyleSheet("");
+    ui.helpBrowser->viewport()->setAutoFillBackground(true);
+    connect(ui.helpBrowser, &QTextBrowser::anchorClicked, this, [this](const QUrl url) {
+        QUrl tempUrl = QUrl(url.fileName());
+        if (tempUrl == QUrl("ABC3D.me")) {
+            QDesktopServices::openUrl(QUrl("https://abc3d.me"));
+        }
+        else {
+            ui.helpBrowser->setSource(url);
+            ui.helpBrowser->document()->size();
+        }
+    });
     QObject::connect(ui.helpTree, &QTreeView::pressed, this, &ABC3D::helpRowClicked);
 
     // Makes the model and tree used to view all the tutorial documents
@@ -44,6 +61,12 @@ ABC3D::ABC3D(QWidget *parent)
     ui.tutorialTree->show();
     ui.tutorialStack->setCurrentIndex(1);
     ui.tutorialBrowser->setReadOnly(true);
+    ui.tutorialBrowser->document()->setDocumentMargin(10);
+    ui.tutorialBrowser->setUndoRedoEnabled(false);
+    ui.tutorialBrowser->setStyleSheet("");
+    ui.tutorialBrowser->viewport()->setStyleSheet("");
+    ui.tutorialBrowser->viewport()->setAutoFillBackground(true);
+
     QObject::connect(ui.tutorialTree, &QTreeView::pressed, this, &ABC3D::tutorialRowClicked);
 
     QObject::connect(
@@ -86,15 +109,21 @@ ABC3D::ABC3D(QWidget *parent)
 
     // Search Bar for documents
     QLineEdit* searchBar = new QLineEdit();    
-    searchBar->setPlaceholderText("Search Help Documents");
+    searchBar->setPlaceholderText("Search Help Documents ");
     searchBar->setFixedHeight(30);
     searchBar->setContentsMargins(5, 0, 5, 0);
+    searchBar->setAlignment(Qt::AlignRight);
+    searchBar->setStyleSheet("border: 1px solid #646464;");
     ui.verticalLayout_13->addWidget(searchBar);
 
     QStringList searchList;
-    searchList << "Beveling" << "Camera Movement" << "Controls" << "Elements" << "Extrusion" 
-        << "Knife Tool" << "Loop Cutting" << "Merging" << "Refinement" << "Scene" 
-        << "Selection" << "Shapes" << "Simple Mode" << "Translation";
+    searchList << "Additive Selection Mode" << "Beveling" << "Camera" << "Classic Selection Mode" << "Collapsing Edges" << "Colors"
+        << "Controller Inputs" << "Controls"  << "Dissolving Edges" << "Decimation" << "Deletion" << "Duplication" << "Edge Flipping" 
+        << "Edge Translation Mode" << "Edges" << "Elements" << "Extrusion" << "Faces" << "Free Camera Mode"
+        << "Free Translation Mode" << "Import + Export " << "Insetting" << "Knife Tool" << "Local Scale Mode" << "Loop Cutting"
+        << "Merging" << "Objects" << "Orbit Camera Mode" << "Outward Translation Mode" << "Pivot" << "Reference Images" << "Refinement" << "Rotation" << "Save + Save As"
+        << "Scale" << "Scene" << "Selection" << "Shapes" << "Simple Mode" << "Start Menu" << "Subdivision" << "Subdivision + Smoothing"
+        << "Translation" << "Triangulation" << "Undo + Redo << ""Vertices" << "World Scale Mode";
     QCompleter* searchCompleter = new QCompleter(searchList, this);
 
     searchCompleter->setCaseSensitivity(Qt::CaseInsensitive);
@@ -173,6 +202,11 @@ ABC3D::ABC3D(QWidget *parent)
         ui.bottomRightPanels->setCurrentIndex(1);
         });
 
+    // Pulls up boolean panel
+    QObject::connect(ui.meshBooleanButton, &QPushButton::released, this, [=]() {
+        ui.bottomRightPanels->setCurrentIndex(4);
+    });
+
     // Pulls up merge panel
     QObject::connect(ui.mergeToolButton, &QPushButton::released, this, [=]() {
         ui.mergeModeButton->setChecked(true);
@@ -182,6 +216,7 @@ ABC3D::ABC3D(QWidget *parent)
     // Emits signal for when to create shapes (with resolutions)
     QObject::connect(ui.torusButton_5, &QPushButton::released, this, [=]() {
             QDialog torusResolution(this, Qt::FramelessWindowHint);
+            torusResolution.setStyleSheet("background-color: #1c1c1c; color: white; ");
 
             QGridLayout* torusLayout = new QGridLayout();
             QPushButton* create = new QPushButton("Create");
@@ -224,6 +259,7 @@ ABC3D::ABC3D(QWidget *parent)
 
     QObject::connect(ui.cylinderButton_5, &QPushButton::released, this, [=]() {
         QDialog cylinderResolution(this, Qt::FramelessWindowHint);
+        cylinderResolution.setStyleSheet("background-color: #1c1c1c; color: white; ");
 
         QGridLayout* cylinderLayout = new QGridLayout();
         QPushButton* create = new QPushButton("Create");
@@ -250,6 +286,7 @@ ABC3D::ABC3D(QWidget *parent)
 
     QObject::connect(ui.uvSphereButton_5, &QPushButton::released, this, [=]() {
         QDialog uvResolution(this, Qt::FramelessWindowHint);
+        uvResolution.setStyleSheet("background-color: #1c1c1c; color: white; ");
 
         QGridLayout* uvLayout = new QGridLayout();
         QPushButton* create = new QPushButton("Create");
@@ -308,6 +345,7 @@ ABC3D::ABC3D(QWidget *parent)
         QString filePath = QFileDialog::getOpenFileName(this, tr("Import Tutorial"), "assets/tutorials", tr("Text Files(*.txt * .html * .markdown * .md"));
         if (filePath.isEmpty()) { return; }
         ui.tutorialBrowser->setSource(QUrl::fromLocalFile(filePath));
+        ui.tutorialBrowser->document()->size();
 
         // Copies the imported file and adds it to the list in the tutorials panel
         QFileInfo fileInfo(filePath);
@@ -335,7 +373,7 @@ ABC3D::ABC3D(QWidget *parent)
         QObject::connect(helpAction, &QAction::triggered, this, [=]() {
             ui.topRightPanels->setCurrentIndex(0);
             ui.helpStack->setCurrentIndex(0);
-            ui.helpBrowser->setSource(QUrl("assets/help documents/Camera Movement.html"));
+            ui.helpBrowser->setSource(QUrl("assets/help documents/Camera.html"));
             });
         cameraMenu.exec(QCursor::pos());
         });
@@ -462,6 +500,7 @@ ABC3D::ABC3D(QWidget *parent)
     ui.sceneTree->setAcceptDrops(true);
     ui.sceneTree->setDropIndicatorShown(true);
     ui.sceneTree->setDragDropMode(QTreeView::InternalMove);
+    ui.sceneTree->setStyleSheet("border: 1px solid #646464");
 
     sceneModel = new QStandardItemModel(this);
     sceneModel->setColumnCount(1);
@@ -489,24 +528,14 @@ ABC3D::ABC3D(QWidget *parent)
     // The startup color setup above is not a user edit.
     ui.viewport->clearHistory();
 
-    // Wait for the main application to process so it registers the controller
-    for (int i = 0; i < 10 && controllerManager->connectedGamepads().isEmpty(); i++) {
-        QCoreApplication::processEvents();
-    }
-
-    devices = controllerManager->connectedGamepads();
     analogTimer->setInterval(16);
+    dPadTimer = new QTimer(this);
     dPadTimer->setInterval(16);
- 
-    // Create the first controller on start
-    if (!devices.isEmpty()) {
-        createGamepad(devices.first()); 
-    }
 
     // AI-assisted
     // Handles gamepads connected after start 
     connect(controllerManager, &QGamepadManager::gamepadConnected, this, [this](int id) {
-        if (!controller) {
+        if (!controller && firstShow == false) {
             createGamepad(id);
         }
     });
@@ -599,14 +628,15 @@ void ABC3D::createGamepad(int id) {
     // AI-assisted
     // Timer for holding down the analog sticks
     connect(analogTimer, &QTimer::timeout, this, [this]() {
-        if (leftX != 0.0) {
-
-        }
-
         if (leftY != 0.0) {
             if (ui.viewport->getCameraType() == ORBIT) {
                 if (leftY > 0) { emit cameraKeyPressed(Axis::Z_NEG); }
                 else { emit cameraKeyPressed(Axis::Z); }
+            }
+
+            else {
+                if (leftY > 0) { emit cameraKeyPressed(Axis::Y_NEG); }
+                else { emit cameraKeyPressed(Axis::Y); }
             }
         }
 
@@ -634,24 +664,20 @@ void ABC3D::createGamepad(int id) {
     });
 
     // AI-assisted
-    auto updateDPad = [this](bool& buttonState, bool pressed) {
-        buttonState = pressed;
-
-        bool anyPressed = (dPadUp || dPadDown || dPadLeft || dPadRight);
-        if (anyPressed) {
-            if (!dPadTimer->isActive()) {
-                dPadTimer->start();
-            }
+    auto updateDPad = [this]() {
+        if (controller->buttonUp() || controller->buttonDown() ||
+            controller->buttonLeft() || controller->buttonRight()) {
+            if (!dPadTimer->isActive()) dPadTimer->start();
         }
         else {
             dPadTimer->stop();
         }
-    };
+        };
 
-    connect(controller, &QGamepad::buttonUpChanged, this, [=](bool pressed) { updateDPad(dPadUp, pressed); });
-    connect(controller, &QGamepad::buttonDownChanged, this, [=](bool pressed) { updateDPad(dPadDown, pressed); });
-    connect(controller, &QGamepad::buttonLeftChanged, this, [=](bool pressed) { updateDPad(dPadLeft, pressed); });
-    connect(controller, &QGamepad::buttonRightChanged, this, [=](bool pressed) { updateDPad(dPadRight, pressed); });
+    connect(controller, &QGamepad::buttonUpChanged, this, updateDPad);
+    connect(controller, &QGamepad::buttonDownChanged, this, updateDPad);
+    connect(controller, &QGamepad::buttonLeftChanged, this, updateDPad);
+    connect(controller, &QGamepad::buttonRightChanged, this, updateDPad);
 
     // AI-assisted
     connect(dPadTimer, &QTimer::timeout, this, [this]() {
@@ -659,13 +685,26 @@ void ABC3D::createGamepad(int id) {
         int dy = 0;
         const int step = 10;
 
-        if (dPadUp)    dy -= step;
-        if (dPadDown)  dy += step;
-        if (dPadLeft)  dx -= step;
-        if (dPadRight) dx += step;
+        if (controller->buttonUp())    dy -= step;
+        if (controller->buttonDown())  dy += step;
+        if (controller->buttonLeft())  dx -= step;
+        if (controller->buttonRight()) dx += step;
 
         if (dx != 0 || dy != 0) {
-            QCursor::setPos(QCursor::pos() + QPoint(dx, dy));
+            QPoint newGlobal = QCursor::pos() + QPoint(dx, dy);
+            QCursor::setPos(newGlobal);
+
+            if (APressed && target) {
+                if (target == ui.viewport || ui.viewport->isAncestorOf(target)) {
+                    QPoint viewportPos = ui.viewport->mapFromGlobal(newGlobal);
+                    ui.viewport->controllerToMouseDrag(Vec2f(viewportPos.x(), viewportPos.y()));
+                }
+                else {
+                    QPoint localPos = target->mapFromGlobal(newGlobal);
+                    QMouseEvent* moveEvent = new QMouseEvent(QEvent::MouseMove, localPos, newGlobal, Qt::NoButton, Qt::LeftButton, Qt::NoModifier);
+                    QApplication::postEvent(target, moveEvent);
+                }
+            }
         }
     });
 
@@ -673,16 +712,25 @@ void ABC3D::createGamepad(int id) {
     // Controller Buttons
     // A button: selects the button, mesh, or whatever else it's hovering over
     connect(controller, &QGamepad::buttonAChanged, this, [this](bool pressed) {
-        QWidget* target = QApplication::widgetAt(QCursor::pos());
-        QPoint localPosition = target->mapFromGlobal(QCursor::pos());
+        QPoint globalPos = QCursor::pos();
         if (pressed) {
-            QMouseEvent* pressEvent = new QMouseEvent(QEvent::MouseButtonPress, localPosition, QCursor::pos(), Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+            target = QApplication::widgetAt(globalPos);
+            if (!target) { return; }
+
+            APressed = true;
+            QPoint localPosition = target->mapFromGlobal(globalPos);
+            QMouseEvent* pressEvent = new QMouseEvent(QEvent::MouseButtonPress, localPosition, globalPos, Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
             QApplication::postEvent(target, pressEvent);
         }
 
         else {
-            QMouseEvent* releaseEvent = new QMouseEvent(QEvent::MouseButtonRelease, localPosition, QCursor::pos(), Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+            APressed = false;
+            if (!target) { return; }
+
+            QPoint localPosition = target->mapFromGlobal(globalPos);
+            QMouseEvent* releaseEvent = new QMouseEvent(QEvent::MouseButtonRelease, localPosition, globalPos, Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
             QApplication::postEvent(target, releaseEvent);
+            target = nullptr;
         }
     });
 
@@ -787,7 +835,7 @@ void ABC3D::createGamepad(int id) {
 
     // Home, Select, & Start
     connect(controller, &QGamepad::buttonCenterChanged, this, [this](bool pressed) {
-        if (pressed) { showStart(); }
+        if (pressed) { this->close(); }
     });
 
     connect(controller, &QGamepad::buttonStartChanged, this, [this](bool pressed) {
@@ -795,7 +843,7 @@ void ABC3D::createGamepad(int id) {
     });
 
     connect(controller, &QGamepad::buttonSelectChanged, this, [this](bool pressed) {
-        if (pressed) { this->close(); }
+        if (pressed) { ui.viewport->deleteSelection(); }
     });
 }
 
@@ -805,6 +853,7 @@ void ABC3D::createSceneButton(uint i, QString name) {
     sceneModel->setData(sceneModelIndex, name);
 
     QPushButton* initButton = new QPushButton(QString::fromStdString(ui.viewport->getNames()[i]));
+    initButton->setStyleSheet("border: 1px solid #646464;");
     initButton->setStyleSheet("QPushButton:checked { background-color: red; }");
     initButton->setCheckable(true);
     sceneGroup->addButton(initButton);
@@ -889,14 +938,16 @@ void ABC3D::keyPressEvent(QKeyEvent* event) {
             }
             break;
         }
-        if (ui.viewport->loopCutActive()) {
+        else if (ui.viewport->loopCutActive()) {
             ui.viewport->setActionSelect();
             ui.bottomRightPanels->setCurrentIndex(0);
             ui.selectToolButton->setChecked(true);
             break;
         }
-        this->close();
-        break;
+        else {
+            this->close();
+            break;
+        }
     // Enter - Confirms the knife cut
     case Qt::Key_Return:
     case Qt::Key_Enter:
@@ -910,11 +961,13 @@ void ABC3D::keyPressEvent(QKeyEvent* event) {
         event->accept();
         if (ui.viewport->knifeActive()) {
             ui.viewport->setActionSelect();
+            showPropertiesPanel();
             ui.bottomRightPanels->setCurrentIndex(0);
             ui.selectToolButton->setChecked(true);
             break;
         }
         ui.viewport->setActionKnife();
+        showPropertiesPanel();
         ui.knifeToolButton->setChecked(true);
         break;
     // Knife cut through
@@ -928,6 +981,7 @@ void ABC3D::keyPressEvent(QKeyEvent* event) {
     case Qt::Key_L:
         event->accept();
         ui.viewport->setActionLoopCut();
+        showPropertiesPanel();
         ui.loopCutToolButton->setChecked(true);
         break;
     // Loop cut: more or fewer parallel cuts
@@ -1005,7 +1059,7 @@ void ABC3D::keyPressEvent(QKeyEvent* event) {
     // Translate
     case Qt::Key_T:
         event->accept();
-        ui.axisModeTranslationButton->setChecked(true);
+        ui.viewport->setActionTranslateAxis();
         ui.bottomRightPanels->setCurrentIndex(0);
         ui.translateToolButton->setChecked(true);
         break;
@@ -1019,6 +1073,7 @@ void ABC3D::keyPressEvent(QKeyEvent* event) {
     // Shape
     case Qt::Key_Q:
         event->accept();
+        ui.viewport->setActionSelect();
         ui.bottomRightPanels->setCurrentIndex(1);
         ui.shapeToolButton->setChecked(true);
         break;
@@ -1033,6 +1088,7 @@ void ABC3D::keyPressEvent(QKeyEvent* event) {
     case Qt::Key_Z:
         if (ctrl) { break; } // Ctrl+Z is Undo (handled by the Edit menu action)
         event->accept();
+        ui.viewport->setActionTranslateAxis();
         ui.bottomRightPanels->setCurrentIndex(2);
         ui.subdivideToolButton->setChecked(true);
         break;
@@ -1043,6 +1099,7 @@ void ABC3D::keyPressEvent(QKeyEvent* event) {
         ui.bottomRightPanels->setCurrentIndex(0);
         ui.bevelToolButton->setChecked(true);
         break;
+    // Merge
     case Qt::Key_M:
         event->accept();
         ui.viewport->setActionMerge();
@@ -1050,6 +1107,12 @@ void ABC3D::keyPressEvent(QKeyEvent* event) {
         ui.bottomRightPanels->setCurrentIndex(0);
         ui.mergeToolButton->setChecked(true);
         break;
+    // Inset
+    case Qt::Key_I:
+        event->accept();
+        //ui.viewport.setActionInset();
+
+        ui.insetToolButton->setChecked(true);
     default:
         QMainWindow::keyPressEvent(event);
         return;
@@ -1069,22 +1132,21 @@ void ABC3D::keyReleaseEvent(QKeyEvent* event) {
 
 void ABC3D::showEvent(QShowEvent* event){
     QMainWindow::showEvent(event);
-    if (firstShow) {
-        QMetaObject::invokeMethod(this, &ABC3D::showStart, Qt::QueuedConnection);
-        firstShow = false;
-    }
+    if (firstShow) { QMetaObject::invokeMethod(this, &ABC3D::showStart, Qt::QueuedConnection); }
 }
 
 void ABC3D::tutorialRowClicked(const QModelIndex& index) {
     ui.tutorialStack->setCurrentIndex(0);
     QString file = tutorialFileModel->filePath(index);
     ui.tutorialBrowser->setSource(QUrl::fromLocalFile(file));
+    ui.tutorialBrowser->document()->size();
 }
 
 void ABC3D::helpRowClicked(const QModelIndex& index) {
     ui.helpStack->setCurrentIndex(0);
     QString file = helpFileModel->filePath(index);
     ui.helpBrowser->setSource(QUrl::fromLocalFile(file));
+    ui.helpBrowser->document()->size();
 }
 
 void ABC3D::meshCountChanged(uint meshCount) {
@@ -1151,35 +1213,41 @@ void ABC3D::elementChanged(Element element) {
         case VERTEX:
             // Subdivision Panel
             ui.subdivisionButton->setEnabled(false);
-            ui.subdivisionButton->setStyleSheet("QPushButton { background-color: #1c1c1c;}");
+            ui.subdivisionButton->setStyleSheet("QPushButton { background-color: #1c1c1c; color: #646464; }");
             ui.triangulationButton->setEnabled(false);
-            ui.triangulationButton->setStyleSheet("QPushButton { background-color: #1c1c1c;}");
+            ui.triangulationButton->setStyleSheet("QPushButton { background-color: #1c1c1c; color: #646464;}");
             ui.flipButton->setEnabled(false);
-            ui.flipButton->setStyleSheet("QPushButton { background-color: #1c1c1c;}");
+            ui.flipButton->setStyleSheet("QPushButton { background-color: #1c1c1c; color: #646464;}");
             ui.decimateButton->setEnabled(false);
-            ui.decimateButton->setStyleSheet("QPushButton { background-color: #1c1c1c;}");
+            ui.decimateButton->setStyleSheet("QPushButton { background-color: #1c1c1c; color: #646464;}");
+            ui.decimateRatioSpinner->setEnabled(false);
+            ui.decimateRatioSpinner->setStyleSheet("background-color: #1c1c1c; color: #646464;");
             break;
         case EDGE:
             // Subdivision Panel
             ui.subdivisionButton->setEnabled(false);
-            ui.subdivisionButton->setStyleSheet("QPushButton { background-color: #1c1c1c;}");
+            ui.subdivisionButton->setStyleSheet("QPushButton { background-color: #1c1c1c; color: #646464}");
             ui.triangulationButton->setEnabled(false);
-            ui.triangulationButton->setStyleSheet("QPushButton { background-color: #1c1c1c;}");
+            ui.triangulationButton->setStyleSheet("QPushButton { background-color: #1c1c1c; color: #646464;}");
             ui.flipButton->setEnabled(true);
             ui.flipButton->setStyleSheet("QPushButton { background-color: #646464; color: white; } QPushButton:checked{ background-color: red; }");
             ui.decimateButton->setEnabled(false);
-            ui.decimateButton->setStyleSheet("QPushButton { background-color: #1c1c1c;}");
+            ui.decimateButton->setStyleSheet("QPushButton { background-color: #1c1c1c; color: #646464; }");
+            ui.decimateRatioSpinner->setEnabled(false);
+            ui.decimateRatioSpinner->setStyleSheet("background-color: #1c1c1c; color: #646464;");
             break;
         case FACE:
             // Subdivision panel
             ui.subdivisionButton->setEnabled(false);
-            ui.subdivisionButton->setStyleSheet("QPushButton { background-color: #1c1c1c;}");
+            ui.subdivisionButton->setStyleSheet("QPushButton { background-color: #1c1c1c; color: #646464;}");
             ui.triangulationButton->setEnabled(true);
             ui.triangulationButton->setStyleSheet("QPushButton { background-color: #646464; color: white; } QPushButton:checked{ background-color: red; }");
             ui.flipButton->setEnabled(false);
-            ui.flipButton->setStyleSheet("QPushButton { background-color: #1c1c1c;}");
+            ui.flipButton->setStyleSheet("QPushButton { background-color: #1c1c1c; color: #646464;}");
             ui.decimateButton->setEnabled(false);
-            ui.decimateButton->setStyleSheet("QPushButton { background-color: #1c1c1c;}");
+            ui.decimateButton->setStyleSheet("QPushButton { background-color: #1c1c1c; color: #646464;}");
+            ui.decimateRatioSpinner->setEnabled(false);
+            ui.decimateRatioSpinner->setStyleSheet("background-color: #1c1c1c; color: #646464;");
             break;
         case OBJECT:
             // Subdivision Panel
@@ -1188,9 +1256,11 @@ void ABC3D::elementChanged(Element element) {
             ui.triangulationButton->setEnabled(true);
             ui.triangulationButton->setStyleSheet("QPushButton { background-color: #646464; color: white; } QPushButton:checked{ background-color: red; }");
             ui.flipButton->setEnabled(false);
-            ui.flipButton->setStyleSheet("QPushButton { background-color: #1c1c1c;}");
+            ui.flipButton->setStyleSheet("QPushButton { background-color: #1c1c1c; color: #646464;}");
             ui.decimateButton->setEnabled(true);
             ui.decimateButton->setStyleSheet("QPushButton { background-color: #646464; color: white; } QPushButton:checked{ background-color: red; }");
+            ui.decimateRatioSpinner->setEnabled(true);
+            ui.decimateRatioSpinner->setStyleSheet("background-color: #646464; color: white;");
             break;
         }
     }

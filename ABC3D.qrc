@@ -1,4 +1,5 @@
 <RCC>
-    <qresource prefix="ABC3D">
+    <qresource prefix="/ABC3D">
+        <file alias="app.ico">assets/icons/abc3d.ico</file>
     </qresource>
 </RCC>

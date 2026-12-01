@@ -414,6 +414,8 @@ class HalfEdgeMeshKnife {
 	};
 
 	void CollectChords(uint face) {
+		if (mesh.FaceIsNull(face)) { return; }
+
 		std::vector<uint> loop;
 		{
 			const uint first = mesh.faceEdges[face];

@@ -5,17 +5,61 @@
 <body>
     <h1>Controls</h1>
         <h3>Panels & Buttons</h3>
-            <p> Most buttons on the left toolbar have respective panels, pulled up by clicking the button. They give you more information, options, and control.
-            </p>
+        <p>
+            Most buttons on the left toolbar have respective panels, pulled up by clicking the button. They give you more information, options, and control. <br />
+            They also have respective help documents, which can be pulled up by right-clicking any of the items in the toolbar<br />
+        </p>
         <h3>Gizmos & Sliders</h3>
             <p> Move, scale, and rotate all have gizmos you can use to assist their respective translations. The grey cube in the center goes along xyz when dragged, while each of the colored ones go along the direction they're facing. <br />
-                These changes are reflected in the sliders, which do the same thing when you type an input or use the arrows </p>
+                These changes are reflected in the sliders, which do the same thing as typing an input or using the arrows </p>
         <h3>Keyboard Shortcuts</h3>
-            <p> (Almost) every toolbar button, element selection type, and menu item is bound to a key press. These are also included in the tooltips <br />
-                The elements are the 1, 2, 3, and 4 number keys <br />
-                'V' to select, 'C' for camera, 'T' for move, 'S' for scale, 'R' for rotate, 'Q' for shapes, 'X' for extrude, 'Z' for subdivide, 'B' for bevel, 'K' for knife, <br />
-                'Delete' for deletion, 'CTRL+D' to duplicate, 'CTRL+S' to save
-            </p>
-        <h3></h3>
+        <p>
+            (Almost) every toolbar button, element selection type, and menu item is bound to a key press. These are also included in the tooltips <br />
+            The elements are the 1, 2, 3, and 4 number keys <br />
+            'V' for <a href="Select.html" style="color: #0086ff;">selection</a>
+            'C' for <a href="Camera.html" style="color: #0086ff;">camera</a>
+            'T' for <a href="Translation.html" style="color: #0086ff;">movement</a>
+            '+/=' to <a href="Scale.html" style="color: #0086ff;">scale</a>
+            'R' to <a href="Rotation.html" style="color: #0086ff;">rotate</a>
+            'Q' for <a href="Shapes.html" style="color: #0086ff;">shapes</a>
+            'E' to <a href="Extrusion.html" style="color: #0086ff;">extrude</a>
+            'Z' to <a href="Refinement.html" style="color: #0086ff;">refine</a>
+            'B' to <a href="Beveling.html" style="color: #0086ff;">bevel</a>
+            'K' for the <a href="Knife Tool.html" style="color: #0086ff;">knife</a>
+            'L' to <a href="Loop Cut.html" style="color: #0086ff;">loop cut</a>
+            'M' to <a href="Merging.html" style="color: #0086ff;">merge</a>
+            'I' to <a href="Insetting.html" style="color: #0086ff;">inset</a>
+            '__' for <a href="Roof Extrusion.html" style="color: #0086ff;">roof extrusion</a>
+
+            'DEL' for deletion, 'CTRL+D' to duplicate, 'CTRL+S' to save, 'CTRL+SHIFT+S' to save as, 'ESC' to close the program <br />
+        </p>
+        <p>
+            Just like in a game, you can use either WASD or the arrow keys to move the camera around the scene. <br />
+            They do different things depending whether <a href="Orbit Camera Mode.html" style="color:#0086ff" ;>orbit</a> or <a href="Free Camera Movement.html" style="color:#0086ff" ;>free</a> camera is selected
+        </p>
+        <h3>Right-Click Menus</h3>
+        <p>
+            Right-clicking in your scene brings up five options: Delete, Duplicate, Orbit Camera, Bake Scale, and Set Pivot <br />
+            -<a href="Deletion.html" style="color: #0086ff;">Delete</a>: Removes the object from the scene
+            -<a href="Duplication.html" style="color: #0086ff;">Duplication</a>: Adds a copy of the object to the scene
+            -<a href="Orbit Camera Mode.html" style="color: #0086ff;">Orbit Camera</a>: Centers the orbit camera around the pivot
+            -<a href="Scale.html" style="color: #0086ff;">Bake Scale</a>: Puts the object's current dimensions into the geometry, then resets the values all to 1
+            -<a href="Pivot.html" style="color: #0086ff;">Set Pivot</a>: Changes the position of the center of an object. It can be set to a face, the cursor, a boundary, or reset to the center of the object.
+
+            Right-clicking in the <a href="Toolbar.html" style="color: #0086ff;">toolbar</a> lets you bring up help documents for each respective tool
+        </p>
+        <h3><a href="Controller Inputs.html" style="color: #0086ff;">Controller Support</a></h3>
+        <p>
+            Pressing the A and B buttons select and deselect, respectively. This works for both <a href="Classic Selection Mode.html" style="color:#0086ff" ;>classic</a> and <a href="Additive Selection Mode.html" style="color:#0086ff" ;>additive</a>, and will use whichever you have selected. <br />
+            Pressing the X and Y buttons undo and redo, respectively <br />
+            Moving the D-Pad controls the cursor, just like moving the mouse regularly would <br />
+            The analog sticks control the camera, doing different movements depending on whether <a href="Orbit Camera Mode.html" style="color:#0086ff" ;>orbit</a> or <a href="Free Camera Movement.html" style="color:#0086ff" ;>free</a> camera is selected <br />
+            Each bumper (L1 and R1) cycles through the <a href="Toolbar.html" style="color:#0086ff" ;>left toolbar</a> and reflects the selected panel <br />
+            Each trigger (L2 and R2) cycles through the <a href="Elements.html" style="color:#0086ff" ;>elements</a> and changes your selection based on it <br />
+            Start saves your file, same as File > Save in the menu or using "CTRL + S" <br />
+            Select deletes everything in your selection, just like "DEL" or Edit > Delete in the menu
+
+            Holding down A while moving the d-pad is the same as clicking and dragging with your mouse, and you can use it to grab gizmos, <a href="Extrusion.html" style="color:#0086ff" ;>extrude</a>, and <a href="Beveling.html" style="color:#0086ff" ;>bevel</a>
+        </p>
 </body>
 </html>

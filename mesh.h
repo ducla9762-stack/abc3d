@@ -691,12 +691,14 @@ public:
 
 	/// <param name="faceId">A face of the mesh.</param>
 	/// <param name="triangulation">Triangulation of the face.</param>
+	/// <remarks>Appends nothing for a deleted or out-of-range face.</remarks>
 	void GetTriangulation(uint faceId, std::vector<Vec3u>& triangulation) const;
 	/// <param name="faceId">A face of the mesh.</param>
 	/// <param name="triangleVertices">Vertices of the face's triangulation.</param>
 	/// <param name="triangleEdges">
 	/// Edges of the face's triangulation. An edge will be MAX_UINT if it does not exist in the mesh.
 	/// </param>
+	/// <remarks>Appends nothing for a deleted or out-of-range face.</remarks>
 	void GetTriangulation(uint faceId, std::vector<Vec3u>& triangleVertices, std::vector<Vec3u>& triangleEdges) const;
 	/// <param name="faceId">A face to permanently triangulate.</param>
 	void TriangulateFace(uint faceId);
@@ -739,6 +741,14 @@ public:
 	void GetFaceVertices(uint faceId, std::vector<uint>& vertices) const;
 	/// <summary>Scales vertices in local space around a local-space pivot.</summary>
 	void ScaleVertices(const std::vector<uint>& vertexIds, const Vec3f& pivot, const Vec3f& factors);
+	// AI generated for world scaling.
+	/// <summary>Scales selected vertices along world axes about a local-space pivot.
+	/// Returns false when the mesh transform is singular. Rotation and scale stay unchanged.</summary>
+	bool ScaleVerticesWorld(const std::vector<uint>& vertexIds, const Vec3f& pivot, const Vec3f& factors);
+	// AI generated for world scaling.
+	/// <summary>Scales the whole mesh along world axes about its object origin.
+	/// Any shear from scaling a rotated mesh is stored in the vertex positions.</summary>
+	void ScaleWorld(const Vec3f& factors);
 	/// <summary>Scales an edge around its midpoint in local space.</summary>
 	void ScaleEdge(uint edgeId, const Vec3f& factors);
 	/// <summary>Scales a face around its centroid in local space.</summary>
@@ -1020,6 +1030,94 @@ public:
 			edge.prev = it->prev()->id();
 		}
 	}
+
+	std::shared_ptr<CGAL::Surface_mesh<Vec3_CGAL>> ToCGALMesh() const {
+		std::shared_ptr<CGAL::Surface_mesh<Vec3_CGAL>> mesh = std::make_shared<CGAL::Surface_mesh<Vec3_CGAL>>();
+
+		Matrix3f trans = getTransform3x3();
+		
+		for (uint i = 0; i < vertPos.size(); ++i) {
+			if (vertEdge[i] == MAX_UINT) { continue; }
+			mesh->add_vertex(ToCGALVec((trans * vertPos[i]) + pos));
+		}
+	
+		std::vector<Vec3u> tris;
+		tris.reserve(50);
+
+		for (uint i = 0; i < faceEdges.size(); ++i) {
+			if (faceEdges[i] == MAX_UINT) { continue; }
+			tris.clear();
+			GetTriangulation(i, tris);
+			for (const Vec3u& tri : tris) {
+				mesh->add_face(CGAL::SM_Vertex_index(tri.x), CGAL::SM_Vertex_index(tri.y), CGAL::SM_Vertex_index(tri.z));
+			}
+		}
+
+		return mesh;
+	}
+
+	void FromCGALMesh(const CGAL::Surface_mesh<Vec3_CGAL>& mesh) {
+		faceEdges.clear();
+		edges.clear();
+		vertPos.clear();
+		vertEdge.clear();
+
+		for (uint i = 0; i < mesh.number_of_halfedges(); ++i) {
+			CGAL::Surface_mesh<Vec3_CGAL>::Halfedge_index cgalId(i);
+			HalfEdge& edge = edges.emplace_back();
+			edge.dest = uint(mesh.target(cgalId));
+			edge.orig = uint(mesh.source(cgalId));
+			edge.face = uint(mesh.face(cgalId));
+			edge.next = uint(mesh.next(cgalId));
+			edge.prev = uint(mesh.prev(cgalId));
+			edge.twin = uint(mesh.opposite(cgalId));
+		}
+
+		for (uint i = 0; i < mesh.number_of_faces(); ++i) {
+			CGAL::Surface_mesh<Vec3_CGAL>::Face_index cgalId(i);
+			CGAL::Surface_mesh<Vec3_CGAL>::Halfedge_index edgeId = mesh.halfedge(cgalId);
+			faceEdges.push_back(uint(edgeId));
+		}
+
+		for (uint i = 0; i < mesh.number_of_vertices(); ++i) {
+			CGAL::Surface_mesh<Vec3_CGAL>::Vertex_index cgalId(i);
+			HalfEdge& edge = edges.emplace_back();
+			CGAL::Surface_mesh<Vec3_CGAL>::Halfedge_index edgeId = mesh.prev(mesh.halfedge(cgalId));
+			vertEdge.push_back(uint(edgeId));
+			vertPos.push_back(ToCyVec(mesh.point(cgalId)));
+		}
+	}
+
+	bool Merge(const HalfEdgeMesh& other, HalfEdgeMesh& out, std::string& errMsg) {
+		std::shared_ptr<CGAL::Surface_mesh<Vec3_CGAL>> mesh1 = ToCGALMesh();
+		if (!CheckValidity(*mesh1, errMsg)) { return false; }
+		std::shared_ptr<CGAL::Surface_mesh<Vec3_CGAL>> mesh2 = other.ToCGALMesh();
+		if (!CheckValidity(*mesh2, errMsg)) { return false; }
+		CGAL::Surface_mesh<Vec3_CGAL> outCGAL;
+		CGAL::Polygon_mesh_processing::corefine_and_compute_union(*mesh1, *mesh2, outCGAL);
+		out.FromCGALMesh(outCGAL);
+	}
+
+	bool Subtract(const HalfEdgeMesh& other, HalfEdgeMesh& out, std::string& errMsg) {
+		std::shared_ptr<CGAL::Surface_mesh<Vec3_CGAL>> mesh1 = ToCGALMesh();
+		if (!CheckValidity(*mesh1, errMsg)) { return false; }
+		std::shared_ptr<CGAL::Surface_mesh<Vec3_CGAL>> mesh2 = other.ToCGALMesh();
+		if (!CheckValidity(*mesh2, errMsg)) { return false; }
+		CGAL::Surface_mesh<Vec3_CGAL> outCGAL;
+		CGAL::Polygon_mesh_processing::corefine_and_compute_difference(*mesh1, *mesh2, outCGAL);
+		out.FromCGALMesh(outCGAL);
+	}
+
+	bool Intersection(const HalfEdgeMesh& other, HalfEdgeMesh& out, std::string& errMsg) {
+		std::shared_ptr<CGAL::Surface_mesh<Vec3_CGAL>> mesh1 = ToCGALMesh();
+		if (!CheckValidity(*mesh1, errMsg)) { return false; }
+		std::shared_ptr<CGAL::Surface_mesh<Vec3_CGAL>> mesh2 = other.ToCGALMesh();
+		if (!CheckValidity(*mesh2, errMsg)) { return false; }
+		CGAL::Surface_mesh<Vec3_CGAL> outCGAL;
+		CGAL::Polygon_mesh_processing::corefine_and_compute_intersection(*mesh1, *mesh2, outCGAL);
+		out.FromCGALMesh(outCGAL);
+	}
+
 #endif
 
 	/// <summary>Tesselates the mesh. N-gons are triangulated.</summary>

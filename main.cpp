@@ -1,6 +1,7 @@
 
 #include "ABC3D.h"
 #include <QtWidgets/QApplication>
+#include <QIcon>
 #include <QDir>
 #include <QToolTip>
 #include <QColor>
@@ -9,6 +10,7 @@
 int main(int argc, char *argv[])
 {
     QApplication app(argc, argv);
+    app.setWindowIcon(QIcon(":/ABC3D/app.ico"));
 
     // Asset paths are relative ("assets/..."). An installed copy is launched from
     // shortcuts with an arbitrary working directory, so resolve them against the exe

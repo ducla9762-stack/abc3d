@@ -38,6 +38,10 @@
     <QtRcc Include="ABC3D.qrc" />
   </ItemGroup>
   <ItemGroup>
+    <ResourceCompile Include="ABC3D.rc" />
+    <Image Include="assets\icons\abc3d.ico" />
+  </ItemGroup>
+  <ItemGroup>
     <QtUic Include="ABC3D.ui" />
     <QtUic Include="StartMenu.ui" />
     <QtUic Include="VectorInput.ui" />

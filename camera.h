@@ -137,8 +137,8 @@ public:
 		Vec3f r = WORLD_Y.Cross(f);
 		r.Normalize();
 
-		pos += r * dx;
-		pos += f * -dy;
+		pos += r * -dx;
+		pos += f * dy;
 	}
 
 	void keyPress(Axis button) override {
@@ -154,7 +154,16 @@ public:
 			if (button & NEG) { f = -f; }
 			pos += f * DIST;
 		}
-		// Add a way to change direction
+
+		// Change direction
+		else if (button & Y) {
+			if (button & NEG) {
+				dir -= Y;
+			}
+			else {
+				dir += Y;
+			}
+		}
 	}
 };
 

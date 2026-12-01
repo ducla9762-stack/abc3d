@@ -19,6 +19,9 @@ const vec2 uv[4] = vec2[4] (
 
 uniform vec3 pos;
 uniform vec3 scale;
+// AI generated for world scaling.
+uniform vec3 planeX;
+uniform vec3 planeY;
 uniform float imageAspect;
 uniform vec3 rotation;
 uniform mat4 mvp;
@@ -39,7 +42,7 @@ void main() {
 	vec2 localPos = positions[gl_VertexID] * 0.5f;
 	localPos.x *= imageAspect * scale.x;
 	localPos.y *= scale.y;
-	vec3 worldPos = rotationMatrix(rotation) * vec3(localPos, 0.0f);
+	vec3 worldPos = rotationMatrix(rotation) * (planeX * localPos.x + planeY * localPos.y); // AI modified for world scaling.
 	worldPos += pos;
 
 	gl_Position = mvp * vec4(worldPos, 1.0f);
