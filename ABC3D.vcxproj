@@ -13,6 +13,8 @@
   <PropertyGroup Label="Globals">
     <ProjectGuid>{5CB79A86-49D8-4C68-82B1-EF012BD7ACC7}</ProjectGuid>
     <Keyword>QtVS_v304</Keyword>
+    <!-- CMake restores the pinned CGAL dependency tree; ignore per-user vcpkg integration. -->
+    <VcpkgEnabled>false</VcpkgEnabled>
     <WindowsTargetPlatformVersion Condition="'$(Configuration)|$(Platform)' == 'Debug|x64'">10.0</WindowsTargetPlatformVersion>
     <WindowsTargetPlatformVersion Condition="'$(Configuration)|$(Platform)' == 'Release|x64'">10.0</WindowsTargetPlatformVersion>
     <QtMsBuild Condition="'$(QtMsBuild)'=='' OR !Exists('$(QtMsBuild)\qt.targets')">$(MSBuildProjectDirectory)\QtMsBuild</QtMsBuild>
@@ -53,12 +55,15 @@
   <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)' == 'Debug|x64'">
     <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
     <Import Project="$(QtMsBuild)\Qt.props" />
+    <Import Project="QtGamepadLegacy.props" />
   </ImportGroup>
   <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)' == 'Release|x64'">
     <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
     <Import Project="$(QtMsBuild)\Qt.props" />
+    <Import Project="QtGamepadLegacy.props" />
   </ImportGroup>
   <PropertyGroup Label="UserMacros" />
+  <Import Project="CGAL.props" />
   <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Debug|x64'">
     <IncludePath>$(ProjectDir)\external\GL\include;$(ProjectDir)\external\cyCodeBase;$(IncludePath)</IncludePath>
     <LibraryPath>$(ProjectDir)\external\GL\lib;$(LibraryPath)</LibraryPath>
@@ -70,6 +75,7 @@
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <ClCompile>
       <LanguageStandard>stdcpp17</LanguageStandard>
+      <AdditionalOptions>/bigobj %(AdditionalOptions)</AdditionalOptions>
     </ClCompile>
     <Link>
       <AdditionalDependencies>glew32s.lib;opengl32.lib;%(AdditionalDependencies)</AdditionalDependencies>
@@ -80,6 +86,9 @@
       <AdditionalDependencies>glew32s.lib;opengl32.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <AdditionalLibraryDirectories>$(ProjectDir)\external\GL\lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
     </Link>
+    <ClCompile>
+      <AdditionalOptions>/bigobj %(AdditionalOptions)</AdditionalOptions>
+    </ClCompile>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)' == 'Debug|x64'" Label="Configuration">
     <ClCompile>
@@ -119,33 +128,47 @@
     </QtMoc>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="ColorButton.cpp" />
     <ClCompile Include="mesh.cpp" />
-    <ClCompile Include="render.cpp" />
+    <ClCompile Include="Renderer.cpp" />
+    <ClCompile Include="SimpleModeRenderer.cpp" />
+    <ClCompile Include="GizmoRenderer.cpp" />
     <ClCompile Include="scene.cpp" />
     <ClCompile Include="sceneFile.cpp" />
     <ClCompile Include="StartMenu.cpp" />
+    <ClCompile Include="StraightSkeleton.h" />
     <ClCompile Include="VectorInput.cpp" />
     <ClCompile Include="Viewport.cpp" />
     <QtMoc Include="StartMenu.h" />
     <QtMoc Include="VectorInput.h" />
     <QtMoc Include="Viewport.h" />
     <QtRcc Include="ABC3D.qrc" />
+    <ResourceCompile Include="ABC3D.rc" />
+    <Image Include="assets\icons\abc3d.ico" />
     <QtUic Include="ABC3D.ui" />
     <QtMoc Include="ABC3D.h" />
     <ClCompile Include="ABC3D.cpp" />
     <ClCompile Include="main.cpp" />
     <ClInclude Include="camera.h" />
+    <QtMoc Include="ColorButton.h" />
+    <ClInclude Include="CGAL.h" />
     <ClInclude Include="Gizmo.h" />
+    <ClInclude Include="GizmoRenderer.h" />
     <ClInclude Include="helper.h" />
     <ClInclude Include="MeshKnife.h" />
+    <ClInclude Include="MeshLoopCut.h" />
+    <ClInclude Include="MeshDecimator.h" />
     <ClInclude Include="mesh.h" />
     <ClInclude Include="MeshBeveler.h" />
-    <ClInclude Include="render.h" />
     <ClInclude Include="renderBufferBuilder.h" />
+    <ClInclude Include="Renderer.h" />
+    <ClInclude Include="SimpleModeRenderer.h" />
     <ClInclude Include="scene.h" />
     <ClInclude Include="sceneFile.h" />
     <ClInclude Include="selectionManager.h" />
     <ClInclude Include="shapes.h" />
+    <ClInclude Include="undoHistory.h" />
+    <ClInclude Include="sceneCommands.h" />
     <QtUic Include="StartMenu.ui" />
     <QtUic Include="VectorInput.ui" />
   </ItemGroup>
@@ -153,10 +176,24 @@
     <None Include="assets\shaders\Arrow.vert" />
     <None Include="assets\shaders\ArrowBasic.vert" />
     <None Include="assets\shaders\ArrowColor.frag" />
+    <None Include="assets\shaders\GizmoColor.frag" />
+    <None Include="assets\shaders\GizmoPick.frag" />
     <None Include="assets\shaders\BlinnPhong.frag" />
     <None Include="assets\shaders\GeomNormals.geom" />
     <None Include="assets\shaders\Grid.frag" />
     <None Include="assets\shaders\Grid.vert" />
+    <None Include="assets\shaders\BasicLightPass.frag" />
+    <None Include="assets\shaders\BasicLightPass.vert" />
+    <None Include="assets\shaders\Cube.vert" />
+    <None Include="assets\shaders\EdgeDraw.frag" />
+    <None Include="assets\shaders\EdgeDraw.vert" />
+    <None Include="assets\shaders\GeomPass.frag" />
+    <None Include="assets\shaders\GeomPass.vert" />
+    <None Include="assets\shaders\Icon.frag" />
+    <None Include="assets\shaders\Icon.vert" />
+    <None Include="assets\shaders\Image.frag" />
+    <None Include="assets\shaders\ImagePick.frag" />
+    <None Include="assets\shaders\Image.vert" />
     <None Include="assets\shaders\Hoop.vert" />
     <None Include="assets\shaders\Hoop.frag" />
     <None Include="assets\shaders\RotationRing.vert" />
@@ -165,6 +202,10 @@
     <None Include="assets\shaders\Mesh.vert" />
     <None Include="assets\shaders\PointDrawing.vert" />
     <None Include="assets\shaders\StaticColor.frag" />
+    <None Include="assets\shaders\PixelShader.frag" />
+    <None Include="assets\shaders\Mace.vert" />
+    <None Include="assets\shaders\VertexDraw.frag" />
+    <None Include="assets\shaders\VertexDraw.vert" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Condition="Exists('$(QtMsBuild)\qt.targets')">

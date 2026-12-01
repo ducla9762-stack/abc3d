@@ -552,42 +552,31 @@ Vec3f HalfEdgeMesh::ApplyHybridMask(uint vertId, uint edgeCount, uint quadCount)
 }
 
 Vec3f HalfEdgeMesh::faceCentroid(uint faceId) {
-	Vec3f sum(0.0f);
-	float vertexCount = 0.0f;
-	uint first = faceEdges[faceId];
-	uint next = first;
+	Vec3f weightedSum(0.0f);
+	float areaSum = 0.0f;
 
-	do {
-		++vertexCount;
-		sum += vertPos[edges[next].orig];
-		next = edges[next].next;
-	} while (next != first);
+	std::vector<Vec3u> triVertices;
+	triVertices.reserve(50);
 
-	return sum / vertexCount;
-}
+	GetTriangulation(faceId, triVertices);
 
-// Old. Doesn't work with n-gons or non-convex quads yet.
-float HalfEdgeMesh::approxFaceSurfaceArea(uint faceId) {
-	uint faceVertices[4];
-	GetQuadVertices(faceId, faceVertices);
-	Vec3f vert0 = vertPos[faceVertices[0]];
-	Vec3f vert1 = vertPos[faceVertices[1]];
-	Vec3f vert2 = vertPos[faceVertices[2]];
+	for (const Vec3u& tri : triVertices) {
+		Vec3f pos[3];
+		pos[0] = vertPos[tri[0]];
+		pos[1] = vertPos[tri[1]];
+		pos[2] = vertPos[tri[2]];
 
-	Vec3f seg01 = vert1 - vert0;
-	Vec3f seg02 = vert2 - vert0;
-	float area = seg01.Cross(seg02).Length();
+		Vec3f avg = (pos[0] + pos[1] + pos[2]) / 3.0f;
+		Vec3f cross = (pos[1] - pos[0]).Cross(pos[2] - pos[0]);
+		float area = cross.Length();
 
-	if (faceVertices[3] != MAX_UINT) {
-		vert1 = vertPos[faceVertices[3]];
-		seg01 = vert1 - vert0;
-		area += seg01.Cross(seg02).Length();
+		areaSum += area;
+		weightedSum += avg * area;
 	}
 
-	return area;
+	return weightedSum / areaSum;
 }
 
-// Old. approxFaceSurfaceArea doesn't work with N-gons yet.
 Vec3f HalfEdgeMesh::computeCentroid() {
 	uint faceCount = faceEdges.size();
 	if (faceCount == 0) return Vec3f(0.0f);
@@ -595,10 +584,26 @@ Vec3f HalfEdgeMesh::computeCentroid() {
 	Vec3f weightedSum(0.0f);
 	float areaSum = 0.0f;
 
-	for (uint i = 0; i < faceCount; ++i) {
-		float area = approxFaceSurfaceArea(i);
-		areaSum += area;
-		weightedSum += faceCentroid(i) * area;
+	std::vector<Vec3u> triVertices; 
+	triVertices.reserve(50);
+
+	for (uint i = 0; i < uint(faceEdges.size()); ++i) {
+		if (faceEdges[i] == MAX_UINT) { continue; }
+		triVertices.clear();
+		GetTriangulation(i, triVertices);
+		for (const Vec3u& tri : triVertices) {
+			Vec3f pos[3];
+			pos[0] = vertPos[tri[0]];
+			pos[1] = vertPos[tri[1]];
+			pos[2] = vertPos[tri[2]];
+
+			Vec3f avg = (pos[0] + pos[1] + pos[2]) / 3.0f;
+			Vec3f cross = (pos[1] - pos[0]).Cross(pos[2] - pos[0]);
+			float area = cross.Length();
+
+			areaSum += area;
+			weightedSum += avg * area;
+		}
 	}
 
 	return weightedSum / areaSum;
@@ -652,38 +657,37 @@ void HalfEdgeMesh::SetVertexPosition(uint vertId, const Vec3f& pos) {
 }
 
 bool HalfEdgeMesh::MergeVertices(uint sourceVertex, uint targetVertex) {
+	// Check if the vertices are valid, prevent merging into oneself.
 	if (sourceVertex >= VertexCount() || targetVertex >= VertexCount() ||
 		sourceVertex == targetVertex) {
 		return false;
 	}
-	std::string originalError;
-	if (!Validate(originalError)) {
-		return false;
-	}
-	bool originalIsClosed = true;
-	for (const HalfEdge& edge : edges) {
-		if (edge.face == MAX_UINT) {
-			originalIsClosed = false;
+
+	std::vector<uint> sourceEdges;
+	GetOutGoingHalfEdges(sourceVertex, sourceEdges);
+	bool incident = false;
+	for (uint edgeId : sourceEdges) {
+		if (edges[edgeId].dest == targetVertex) {
+			incident = true;
 			break;
 		}
 	}
+	if (!incident) {
+		return false;
+	}
 
-	// Work on a copy so every rejected merge leaves the original mesh exactly
-	// as it was.
-	HalfEdgeMesh merged = *this;
-
-	// Rebuild the face list after replacing the source with the target. A face
-	// that contains the merged edge collapses to a lower-sided polygon; remove
-	// only the duplicate corner introduced by the collapse.
-	// The target keeps its original position, matching source-into-target
-	// semantics.
+	// Rebuild the face list after replacing the source with the target.
 	std::vector<std::vector<uint>> mergedFaces;
-	mergedFaces.reserve(merged.FaceCount());
-	for (uint faceId = 0; faceId < merged.FaceCount(); ++faceId) {
+	mergedFaces.reserve(FaceCount());
+	for (uint faceId = 0; faceId < FaceCount(); ++faceId) {
+		if (faceEdges[faceId] == MAX_UINT) {
+			continue;
+		}
+
 		std::vector<uint> face;
-		uint edgeId = merged.faceEdges[faceId];
+		uint edgeId = faceEdges[faceId];
 		do {
-			const HalfEdge& edge = merged.edges[edgeId];
+			const HalfEdge& edge = edges[edgeId];
 			if (edge.orig >= VertexCount() || edge.dest >= VertexCount()) {
 				return false;
 			}
@@ -694,7 +698,7 @@ bool HalfEdgeMesh::MergeVertices(uint sourceVertex, uint targetVertex) {
 			}
 			face.push_back(remapped);
 			edgeId = edge.next;
-		} while (edgeId != merged.faceEdges[faceId]);
+		} while (edgeId != faceEdges[faceId]);
 
 		std::vector<uint> collapsedFace;
 		collapsedFace.reserve(face.size());
@@ -712,261 +716,156 @@ bool HalfEdgeMesh::MergeVertices(uint sourceVertex, uint targetVertex) {
 			mergedFaces.push_back(std::move(collapsedFace));
 		}
 	}
-	// Do not allow the last surface face to collapse away. Without this guard,
-	// repeated merges could reduce a mesh to isolated vertices or a degenerate
-	// edge, which is not a drawable mesh.
+	// Do not allow the last surface face to collapse away.
 	if (mergedFaces.empty()) {
 		return false;
 	}
-	merged.vertPos.erase(merged.vertPos.begin() + sourceVertex);
 
-	const Vec3f originalPos = merged.pos;
-	const Vec3f originalScale = merged.scale;
-	const Vec3f originalRotation = merged.eulerRot;
-	uint (*faceVertexCount)(const std::vector<uint>&) = [](const std::vector<uint>& face) {
-		return static_cast<uint>(face.size());
-	};
-	if (!merged.build(mergedFaces, faceVertexCount)) {
-		return false;
-	}
+	// Erase the source vertex.
+	vertPos.erase(vertPos.begin() + sourceVertex);
 
-	// build() centers newly built geometry by moving the centroid into pos.
-	// Restore the existing transform and local-space positions so merging does
-	// not move the object or change its scale/rotation.
-	const Vec3f buildOffset = merged.pos - originalPos;
-	merged.translateVertices(buildOffset);
-	merged.pos = originalPos;
-	merged.scale = originalScale;
-	merged.eulerRot = originalRotation;
+	// The source vertex has been removed, all topology must be re-indexed.
+	// Recreate the half-edges from the surviving face loops.
+	vertEdge.assign(vertPos.size(), MAX_UINT);
+	faceEdges.clear();
+	edges.clear();
+	faceEdges.reserve(mergedFaces.size());
 
-	std::string error;
-	if (!merged.Validate(error)) {
-		return false;
-	}
-	if (originalIsClosed) {
-		// A closed surface must not become open as a side effect of merging.
-		// Exterior half-edges are the boundary representation used by this mesh.
-		for (const HalfEdge& edge : merged.edges) {
-			if (edge.face == MAX_UINT) {
-				return false;
-			}
-		}
-		for (uint edgeId : merged.vertEdge) {
-			if (edgeId == MAX_UINT) {
-				return false;
-			}
+	std::unordered_map<Vec2<uint>, uint> edgeIndices;
+	for (uint faceId = 0; faceId < mergedFaces.size(); ++faceId) {
+		const std::vector<uint>& face = mergedFaces[faceId];
+		const uint vertexCount = static_cast<uint>(face.size());
+		const uint firstEdge = static_cast<uint>(edges.size());
+		NewFace(firstEdge);
+
+		for (uint i = 0; i < vertexCount; ++i) {
+			const uint next = WrapInc(i, vertexCount - 1);
+			const uint prev = WrapDec(i, vertexCount - 1);
+			const Vec2<uint> edgeVertices(face[i], face[next]);
+
+			uint edgeId;
+			HalfEdge& edge = NewEdge(edgeId);
+			edge.orig = edgeVertices[0];
+			edge.dest = edgeVertices[1];
+			edge.next = firstEdge + next;
+			edge.prev = firstEdge + prev;
+			edge.face = faceId;
+
+			edgeIndices[edgeVertices] = edgeId;
+			vertEdge[edge.orig] = edgeId;
 		}
 	}
 
-	*this = std::move(merged);
+	// Connect each interior edge to its reverse. Edges without a reverse get
+	// an exterior twin, as in the normal mesh representation.
+	const uint interiorEdgeCount = static_cast<uint>(edges.size());
+	for (uint edgeId = 0; edgeId < interiorEdgeCount; ++edgeId) {
+		const uint orig = edges[edgeId].orig;
+		const uint dest = edges[edgeId].dest;
+		auto reverse = edgeIndices.find(Vec2<uint>(dest, orig));
+		if (reverse != edgeIndices.end()) {
+			SetTwins(edgeId, reverse->second, orig, dest);
+		}
+		else {
+			NewTwin(edgeId, MAX_UINT);
+		}
+	}
+
+	// Link the exterior twins into boundary loops. The edge IDs are used
+	// throughout because emplacing a twin can reallocate the edge vector.
+	for (uint edgeId = interiorEdgeCount; edgeId < edges.size(); ++edgeId) {
+		uint next = edges[edgeId].twin;
+		while (edges[next].prev != MAX_UINT) {
+			next = edges[edges[next].prev].twin;
+		}
+		edges[edgeId].next = next;
+		edges[next].prev = edgeId;
+	}
+
 	return true;
 }
 
 bool HalfEdgeMesh::DeleteFace(uint faceId) {
-	if (faceId >= FaceCount()) {
+	if (faceId >= FaceCount() || faceEdges[faceId] == MAX_UINT) {
 		return false;
 	}
 
-	std::string originalError;
-	if (!Validate(originalError)) {
-		return false;
-	}
+	const uint firstEdge = faceEdges[faceId];
+	uint edgeId = firstEdge;
+	do {
+		edges[edgeId].face = MAX_UINT;
+		edgeId = edges[edgeId].next;
+	} while (edgeId != firstEdge);
 
-	HalfEdgeMesh deleted = *this;
-	std::vector<std::vector<uint>> remainingFaces;
-	remainingFaces.reserve(deleted.FaceCount() - 1);
-	for (uint currentFace = 0; currentFace < deleted.FaceCount(); ++currentFace) {
-		if (currentFace == faceId) {
-			continue;
-		}
-
-		std::vector<uint> face;
-		uint edgeId = deleted.faceEdges[currentFace];
-		do {
-			face.push_back(deleted.edges[edgeId].orig);
-			edgeId = deleted.edges[edgeId].next;
-		} while (edgeId != deleted.faceEdges[currentFace]);
-		remainingFaces.push_back(std::move(face));
-	}
-
-	const Vec3f originalPos = deleted.pos;
-	const Vec3f originalScale = deleted.scale;
-	const Vec3f originalRotation = deleted.eulerRot;
-	uint (*faceVertexCount)(const std::vector<uint>&) = [](const std::vector<uint>& face) {
-		return static_cast<uint>(face.size());
-	};
-	if (!deleted.build(remainingFaces, faceVertexCount)) {
-		return false;
-	}
-
-	// build() recenters the remaining geometry. Restore the original object
-	// transform and local-space placement after removing the face.
-	const Vec3f buildOffset = deleted.pos - originalPos;
-	deleted.translateVertices(buildOffset);
-	deleted.pos = originalPos;
-	deleted.scale = originalScale;
-	deleted.eulerRot = originalRotation;
-
-	std::string error;
-	if (!deleted.Validate(error)) {
-		return false;
-	}
-
-	*this = std::move(deleted);
+	faceEdges[faceId] = MAX_UINT;
 	return true;
 }
 
 
 bool HalfEdgeMesh::DissolveEdge(uint edgeId) {
+	// Ensure valid edge.
 	if (edgeId >= edges.size()) {
 		return false;
 	}
-	const HalfEdge& selectedEdge = edges[edgeId];
-	if (selectedEdge.twin >= edges.size() || selectedEdge.face == MAX_UINT ||
-		edges[selectedEdge.twin].face == MAX_UINT) {
+
+	// Get the edge's twin.
+	const uint twinId = edges[edgeId].twin;
+	// Ensure the twin is valid.
+	if (twinId >= edges.size() || edges[edgeId].face == MAX_UINT || edges[twinId].face == MAX_UINT) {
 		return false;
 	}
 
-	const uint firstFace = selectedEdge.face;
-	const uint secondFace = edges[selectedEdge.twin].face;
+	const uint firstFace = edges[edgeId].face;
+	const uint secondFace = edges[twinId].face;
+	if (firstFace == secondFace) { return false; }
+	const uint edgeOrig = edges[edgeId].orig;
+	const uint twinOrig = edges[twinId].orig;
+	const uint edgeNext = edges[edgeId].next;
+	const uint edgePrev = edges[edgeId].prev;
+	const uint twinNext = edges[twinId].next;
+	const uint twinPrev = edges[twinId].prev;
 
-	std::string originalError;
-	if (!Validate(originalError)) {
-		return false;
-	}
+	// The two face cycles become one cycle when the dissolved edge and its twin
+	// are bypassed at both endpoints.
+	edges[edgeNext].prev = twinPrev;
+	edges[twinPrev].next = edgeNext;
+	edges[edgePrev].next = twinNext;
+	edges[twinNext].prev = edgePrev;
 
-	bool originalIsClosed = true;
-	for (const HalfEdge& edge : edges) {
-		if (edge.face == MAX_UINT) {
-			originalIsClosed = false;
-			break;
-		}
-	}
-
-	// Find the one interior half-edge on firstFace whose twin belongs to
-	// secondFace. Requiring exactly one shared edge prevents accidentally
-	// dissolving unrelated or multiply-connected face pairs.
-	uint sharedEdge = MAX_UINT;
-	uint sharedTwin = MAX_UINT;
-	uint sharedEdgeCount = 0;
-	uint walkEdge = faceEdges[firstFace];
+	// Every edge in the merged cycle must belong to the surviving face.
+	uint current = edgeNext;
 	do {
-		const HalfEdge& edge = edges[walkEdge];
-		if (edge.twin < edges.size() && edges[edge.twin].face == secondFace) {
-			sharedEdge = walkEdge;
-			sharedTwin = edge.twin;
-			++sharedEdgeCount;
-		}
-		walkEdge = edge.next;
-	} while (walkEdge != faceEdges[firstFace]);
+		edges[current].face = firstFace;
+		current = edges[current].next;
+	} while (current != edgeNext);
 
-	if (sharedEdgeCount != 1) {
-		return false;
+	if (faceEdges[firstFace] == edgeId) {
+		faceEdges[firstFace] = edgeNext;
+	}
+	// Delete the other face.
+	faceEdges[secondFace] = MAX_UINT;
+	// Delete the edges and its twin.
+	edges[edgeId] = HalfEdge();
+	edges[twinId] = HalfEdge();
+
+	// Neither endpoint may retain a representative pointing at a deleted edge.
+	if (vertEdge[edgeOrig] == edgeId) {
+		vertEdge[edgeOrig] = twinNext;
+	}
+	if (vertEdge[twinOrig] == twinId) {
+		vertEdge[twinOrig] = edgeNext;
 	}
 
-	HalfEdgeMesh dissolved = *this;
-
-	// Walk each face while omitting the shared half-edge. The first path ends
-	// at the start of the second path, so the duplicate join vertex is removed
-	// before the two paths are joined into one polygon.
-	auto boundaryWithoutEdge = [&dissolved](uint removedEdge) {
-		std::vector<uint> boundary;
-		uint current = dissolved.edges[removedEdge].next;
-		uint steps = 0;
-		while (current != removedEdge && steps++ <= dissolved.edges.size()) {
-			boundary.push_back(dissolved.edges[current].orig);
-			current = dissolved.edges[current].next;
-		}
-		if (current != removedEdge) {
-			boundary.clear();
-		}
-		return boundary;
-	};
-
-	const std::vector<uint> firstBoundary = boundaryWithoutEdge(sharedEdge);
-	const std::vector<uint> secondBoundary = boundaryWithoutEdge(sharedTwin);
-	if (firstBoundary.size() < 3 || secondBoundary.size() < 3) {
-		return false;
-	}
-
-	std::vector<uint> mergedFace = firstBoundary;
-	for (uint i = 0; i < secondBoundary.size(); ++i) {
-		if (i == 0 && !mergedFace.empty() && mergedFace.back() == secondBoundary[i]) {
-			continue;
-		}
-		mergedFace.push_back(secondBoundary[i]);
-	}
-	if (mergedFace.size() > 1 && mergedFace.front() == mergedFace.back()) {
-		mergedFace.pop_back();
-	}
-
-	// A face pair that also touches at another vertex would create a
-	// self-touching polygon. Reject it rather than asking build() to create
-	// invalid topology.
-	std::unordered_set<uint> uniqueVertices(mergedFace.begin(), mergedFace.end());
-	if (mergedFace.size() < 3 || uniqueVertices.size() != mergedFace.size()) {
-		return false;
-	}
-
-	std::vector<std::vector<uint>> rebuiltFaces;
-	rebuiltFaces.reserve(dissolved.FaceCount() - 1);
-	for (uint faceId = 0; faceId < dissolved.FaceCount(); ++faceId) {
-		if (faceId == firstFace) {
-			rebuiltFaces.push_back(mergedFace);
-			continue;
-		}
-		if (faceId == secondFace) {
-			continue;
-		}
-
-		std::vector<uint> face;
-		uint current = dissolved.faceEdges[faceId];
-		do {
-			face.push_back(dissolved.edges[current].orig);
-			current = dissolved.edges[current].next;
-		} while (current != dissolved.faceEdges[faceId]);
-		rebuiltFaces.push_back(std::move(face));
-	}
-
-	const Vec3f originalPos = dissolved.pos;
-	const Vec3f originalScale = dissolved.scale;
-	const Vec3f originalRotation = dissolved.eulerRot;
-	uint (*faceVertexCount)(const std::vector<uint>&) = [](const std::vector<uint>& face) {
-		return static_cast<uint>(face.size());
-	};
-	if (!dissolved.build(rebuiltFaces, faceVertexCount)) {
-		return false;
-	}
-
-	// build() recenters geometry. Restore the original object transform and
-	// local-space placement, as the other topology-changing operations do.
-	const Vec3f buildOffset = dissolved.pos - originalPos;
-	dissolved.translateVertices(buildOffset);
-	dissolved.pos = originalPos;
-	dissolved.scale = originalScale;
-	dissolved.eulerRot = originalRotation;
-
-	std::string error;
-	if (!dissolved.Validate(error)) {
-		return false;
-	}
-	if (originalIsClosed) {
-		for (const HalfEdge& edge : dissolved.edges) {
-			if (edge.face == MAX_UINT) {
-				return false;
-			}
-		}
-	}
-
-	*this = std::move(dissolved);
 	return true;
 }
 
 bool HalfEdgeMesh::CollapseEdge(uint edgeId) {
+	// Do nothing if invalid edge.
 	if (edgeId >= edges.size()) {
 		return false;
 	}
 
+	// Get the selected edge.
 	const HalfEdge& selectedEdge = edges[edgeId];
 	if (selectedEdge.twin >= edges.size()) {
 		return false;
@@ -977,20 +876,25 @@ bool HalfEdgeMesh::CollapseEdge(uint edgeId) {
 		edgeId = selectedEdge.twin;
 	}
 
+	// Ensure vertices are valid.
 	const HalfEdge& edge = edges[edgeId];
 	if (edge.orig >= VertexCount() || edge.dest >= VertexCount() ||
 		edge.orig == edge.dest) {
 		return false;
 	}
 
+	// Get the vertices belonging to the edge.
 	const uint sourceVertex = edge.orig;
 	const uint targetVertex = edge.dest;
+	// Calculate the midpoint between them.
 	const Vec3f midpoint = (vertPos[sourceVertex] + vertPos[targetVertex]) * 0.5f;
 
+	// Do not collapse the edge if the vertices cannot merge.
 	if (!MergeVertices(sourceVertex, targetVertex)) {
 		return false;
 	}
 
+	// Make a new vertex and insert it at the midpoint.
 	const uint mergedVertex = targetVertex > sourceVertex ? targetVertex - 1 : targetVertex;
 	vertPos[mergedVertex] = midpoint;
 	return true;
@@ -1156,18 +1060,6 @@ void HalfEdgeMesh::ClipCorner(uint hEdge, uint& innerClipId, uint& outerClipId, 
 	prev.prev = innerClipId;
 }
 
-Vec2f projectToLocalPlane(const Vec3f& n, const Vec3f& p) {
-	uint component = abs(n.y) < 0.9f ? 1 : 0;
-	Vec3f uBasis(0.0f);
-	uBasis[component] = 1.0f;
-
-	uBasis = n.Cross(uBasis);
-	uBasis.Normalize();
-	Vec3f vBasis = n.Cross(uBasis);
-
-	return Vec2f(p.Dot(uBasis), p.Dot(vBasis));
-}
-
 // Macro to stop repeating same code but might be more confusing so not using for now
 #define TriangulatePolygonAndForEachEar(corner) \
 	while (numVertices > 2) {\
@@ -1200,6 +1092,8 @@ Vec2f projectToLocalPlane(const Vec3f& n, const Vec3f& p) {
 
 // Doesn't yet work with co-linear edges. Fix this later.
 void HalfEdgeMesh::GetTriangulation(uint faceId, std::vector<Vec3u>& triangles) const {
+	if (faceId >= faceEdges.size() || FaceIsNull(faceId)) { return; }
+
 	if (IsTriangle(faceId)) { 
 		triangles.push_back(GetTriVertices(faceId));
 		return; 
@@ -1270,6 +1164,8 @@ void HalfEdgeMesh::GetTriangulation(uint faceId, std::vector<Vec3u>& triangles) 
 
 // Doesn't yet work with co-linear edges. Fix this later.
 void HalfEdgeMesh::GetTriangulation(uint faceId, std::vector<Vec3u>& triangleVertices, std::vector<Vec3u>& triangleEdges) const {
+	if (faceId >= faceEdges.size() || FaceIsNull(faceId)) { return; }
+
 	if (IsTriangle(faceId)) {
 		triangleVertices.push_back(GetTriVertices(faceId));
 		triangleEdges.push_back(GetTriEdges(faceId));
@@ -1465,8 +1361,8 @@ Vec3f HalfEdgeMesh::NewellNormal(uint faceId) const {
 	Vec3<double> normal(0.0);
 
 	StartEdgeIterationConst(faceId)
-		Vec3f orig = vertPos[edge.orig];
-		Vec3f dest = vertPos[edge.dest];
+		const Vec3f& orig = vertPos[edge.orig];
+		const Vec3f& dest = vertPos[edge.dest];
 		normal.x += (orig.y - dest.y) * (orig.z + dest.z);
 		normal.y += (orig.z - dest.z) * (orig.x + dest.x);
 		normal.z += (orig.x - dest.x) * (orig.y + dest.y);
@@ -1526,6 +1422,33 @@ void HalfEdgeMesh::ScaleVertices(const std::vector<uint>& vertexIds, const Vec3f
 		}
 
 		vertPos[vertexId] = pivot + (vertPos[vertexId] - pivot) * factors;
+	}
+}
+
+// AI generated for world scaling.
+bool HalfEdgeMesh::ScaleVerticesWorld(const std::vector<uint>& vertexIds, const Vec3f& pivot,
+	const Vec3f& factors) {
+	const Matrix3f transform = getTransform3x3();
+	if (transform.GetDeterminant() == 0.0f) { return false; }
+	const Matrix3f inverse = transform.GetInverse();
+	std::unordered_set<uint> uniqueVertices(vertexIds.begin(), vertexIds.end());
+	for (uint vertexId : uniqueVertices) {
+		if (vertexId >= vertPos.size()) { continue; }
+		const Vec3f worldOffset = transform * (vertPos[vertexId] - pivot);
+		vertPos[vertexId] = pivot + inverse * (worldOffset * factors);
+	}
+	return true;
+}
+
+// AI generated for world scaling.
+void HalfEdgeMesh::ScaleWorld(const Vec3f& factors) {
+	// Bake a collapsed scale before inverting; an object with a zero scale axis
+	// can still be stretched along world axes after it has been rotated.
+	if (scale.x == 0.0f || scale.y == 0.0f || scale.z == 0.0f) { BakeScale(); }
+	const Matrix3f transform = getTransform3x3();
+	const Matrix3f inverse = transform.GetInverse();
+	for (Vec3f& vertex : vertPos) {
+		vertex = inverse * ((transform * vertex) * factors);
 	}
 }
 
@@ -1589,6 +1512,8 @@ void HalfEdgeMesh::deform() {
 	std::vector<Vec3f> newPositions;
 	newPositions.insert(newPositions.begin(), VertexCount(), Vec3f(0.0f));
 	for (uint vertId = 0; vertId < vertCount; ++vertId) {
+		if (vertEdge[vertId] == MAX_UINT) { continue; }
+		
 		VertexAdjacentInfo adjInfo = GetVertexAdjacentInfo(vertId);
 		if (adjInfo.triCount == 0) {
 			newPositions[vertId] = ApplyCatmullClarkMask(vertId, adjInfo.edgeCount, adjInfo.quadCount);
@@ -1713,6 +1638,8 @@ bool HalfEdgeMesh::Validate(std::string& err) const {
 	//Check for 1: Every twin symmetric
 	for (uint e = 0; e < E; ++e) {
 		const HalfEdge& h = edges[e]; 
+		if (h.orig == MAX_UINT)
+			continue;
 
 		if (h.orig >= V || h.dest >= V)
 			return fail(atE(e) + "index past the vertex array");
@@ -1745,6 +1672,9 @@ bool HalfEdgeMesh::Validate(std::string& err) const {
 	//Check for 2: Every next/prev cycle closes and matches FaceEdgeCount. 
 	std::vector<uint> seen(E, MAX_UINT); 
 	for (uint f = 0; f < F; ++f) {
+		if (faceEdges[f] == MAX_UINT)
+			continue;
+
 		if (faceEdges[f] >= E)
 			return fail(atF(f) + "the first edge of this face is out of bounds of edges"); 
 
@@ -1948,12 +1878,15 @@ void HalfEdgeMesh::splitRefinedFace(uint faceId) {
 
 void HalfEdgeMesh::tessellateFaces(const std::vector<uint>& faceIds) {
 	for (uint faceId : faceIds) {
+		if (faceEdges[faceId] == MAX_UINT) { continue; }
 		if (IsNGon(faceId)) { TriangulateFace(faceId); }
 	}
 
 	uint prevMeshEdgeCount = edges.size();
 
 	for (uint faceId : faceIds) {
+		if (faceEdges[faceId] == MAX_UINT) { continue; }
+
 		uint first = faceEdges[faceId];
 		uint curr = first;
 		do {
@@ -1966,7 +1899,10 @@ void HalfEdgeMesh::tessellateFaces(const std::vector<uint>& faceIds) {
 		} while (curr != first);
 	}
 
-	for (uint faceId : faceIds) { splitRefinedFace(faceId); }
+	for (uint faceId : faceIds) { 
+		if (faceEdges[faceId] == MAX_UINT) { continue; }
+		splitRefinedFace(faceId); 
+	}
 }
 
 void HalfEdgeMesh::tesselate() {
@@ -1974,6 +1910,7 @@ void HalfEdgeMesh::tesselate() {
 	if (faceEdges.size() * 4 > 100000) { return; }
 
 	for (uint faceId = 0; faceId < faceEdges.size(); ++faceId) {
+		if (faceEdges[faceId] == MAX_UINT) { continue; }
 		if (IsNGon(faceId)) { TriangulateFace(faceId); }
 	}
 
@@ -1981,6 +1918,7 @@ void HalfEdgeMesh::tesselate() {
 	uint prevMeshEdgeCount = edges.size();
 
 	for (uint edgeId = 0; edgeId < prevMeshEdgeCount; ++edgeId) {
+		if (edges[edgeId].dest == MAX_UINT) { continue; }
 		const HalfEdge& edge = edges[edgeId];
 		if (edge.next < prevMeshEdgeCount) { // If edge hasn't already been refined
 			refineEdge(edgeId);
@@ -1990,6 +1928,7 @@ void HalfEdgeMesh::tesselate() {
 	// Tesselate faces
 	uint prevMeshFaceCount = faceEdges.size();
 	for (uint faceId = 0; faceId < prevMeshFaceCount; ++faceId) {
+		if (faceEdges[faceId] == MAX_UINT) { continue; }
 		splitRefinedFace(faceId);
 	}
 
