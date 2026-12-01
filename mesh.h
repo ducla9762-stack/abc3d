@@ -1096,6 +1096,7 @@ public:
 		CGAL::Surface_mesh<Vec3_CGAL> outCGAL;
 		CGAL::Polygon_mesh_processing::corefine_and_compute_union(*mesh1, *mesh2, outCGAL);
 		out.FromCGALMesh(outCGAL);
+		return true;
 	}
 
 	bool Subtract(const HalfEdgeMesh& other, HalfEdgeMesh& out, std::string& errMsg) {
@@ -1106,6 +1107,7 @@ public:
 		CGAL::Surface_mesh<Vec3_CGAL> outCGAL;
 		CGAL::Polygon_mesh_processing::corefine_and_compute_difference(*mesh1, *mesh2, outCGAL);
 		out.FromCGALMesh(outCGAL);
+		return true;
 	}
 
 	bool Intersection(const HalfEdgeMesh& other, HalfEdgeMesh& out, std::string& errMsg) {
@@ -1116,6 +1118,7 @@ public:
 		CGAL::Surface_mesh<Vec3_CGAL> outCGAL;
 		CGAL::Polygon_mesh_processing::corefine_and_compute_intersection(*mesh1, *mesh2, outCGAL);
 		out.FromCGALMesh(outCGAL);
+		return true;
 	}
 
 #endif
