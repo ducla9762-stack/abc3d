@@ -202,6 +202,11 @@ ABC3D::ABC3D(QWidget *parent)
         ui.bottomRightPanels->setCurrentIndex(1);
         });
 
+    // Pulls up boolean panel
+    QObject::connect(ui.meshBooleanButton, &QPushButton::released, this, [=]() {
+        ui.bottomRightPanels->setCurrentIndex(4);
+    });
+
     // Pulls up merge panel
     QObject::connect(ui.mergeToolButton, &QPushButton::released, this, [=]() {
         ui.mergeModeButton->setChecked(true);

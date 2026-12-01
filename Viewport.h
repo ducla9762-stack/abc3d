@@ -1880,7 +1880,125 @@ private slots:
 	void rightClickCenterOnBoundaryYNeg() { rightClickCenterOnBoundary(Y_NEG); }
 	void rightClickCenterOnBoundaryZ() { rightClickCenterOnBoundary(Z); }
 	void rightClickCenterOnBoundaryZNeg() { rightClickCenterOnBoundary(Z_NEG); }
+
+public slots:
+
+#ifdef CGAL_AVAILABLE
+
+	void mergeSelection() {
+		if (selectionManager.getActiveElement() != OBJECT || selectionManager.meshCount() != 2) { return; }
+		uint ids[2] = { MAX_UINT, MAX_UINT };
+		for (const SelectionItem& item : selectionManager.getSelectedItems()) {
+			if (item.meshId >= scene.MeshCount()) { continue; }
+
+			if (ids[0] == MAX_UINT) { ids[0] = item.meshId; }
+			else { ids[1] = item.meshId; break; }
+		}
+		uint newMeshId = scene.MeshCount();
+		HalfEdgeMesh* newMesh = this->newMeshRecorded("Merge Output");
+
+		std::string errMsg;
+		bool success = scene[ids[0]]->Merge(*scene[ids[1]], *newMesh, errMsg);
+
+		selectionManager.clearSelection();
+		selectionManager.addSelection({ newMeshId, newMeshId });
+		emit meshCountChanged(scene.MeshCount());
+		emit selectionChanged(-1);
+		emit selectionChanged(newMeshId);
+
+		renderer.UpdateGeometry();
+		renderer.UpdateSelection(selectionManager);
+		renderer.UpdateTransforms();
+
+		if (!success) {
+			QString msg("Couldn't perform merge properly: ");
+			msg += errMsg;
+			QMessageBox::warning(this, "Failed Operation", msg);
+		}
+
+		update();
+	}
+
+	void subtractSelection() {
+		if (selectionManager.getActiveElement() != OBJECT || selectionManager.meshCount() != 2) { return; }
+		uint ids[2] = { MAX_UINT, MAX_UINT };
+		for (const SelectionItem& item : selectionManager.getSelectedItems()) {
+			if (item.meshId >= scene.MeshCount()) { continue; }
+
+			if (ids[0] == MAX_UINT) { ids[0] = item.meshId; }
+			else { ids[1] = item.meshId; break; }
+		}
+		uint newMeshId = scene.MeshCount();
+		HalfEdgeMesh* newMesh = this->newMeshRecorded("Subtraction Output");
+
+		std::string errMsg;
+		bool success = scene[ids[0]]->Subtract(*scene[ids[1]], *newMesh, errMsg);
+
+		selectionManager.clearSelection();
+		selectionManager.addSelection({ newMeshId, newMeshId });
+		emit meshCountChanged(scene.MeshCount());
+		emit selectionChanged(-1);
+		emit selectionChanged(newMeshId);
+
+		renderer.UpdateGeometry();
+		renderer.UpdateSelection(selectionManager);
+		renderer.UpdateTransforms();
+
+		if (!success) {
+			QString msg("Couldn't perform subtraction properly: ");
+			msg += errMsg;
+			QMessageBox::warning(this, "Failed Operation", msg);
+		}
+
+		update();
+	}
+
+	void intersectSelection() {
+		if (selectionManager.getActiveElement() != OBJECT || selectionManager.meshCount() != 2) { return; }
+		uint ids[2] = { MAX_UINT, MAX_UINT };
+		for (const SelectionItem& item : selectionManager.getSelectedItems()) {
+			if (item.meshId >= scene.MeshCount()) { continue; }
+
+			if (ids[0] == MAX_UINT) { ids[0] = item.meshId; }
+			else { ids[1] = item.meshId; break; }
+		}
+		uint newMeshId = scene.MeshCount();
+		HalfEdgeMesh* newMesh = this->newMeshRecorded("Intersection Output");
+
+		std::string errMsg;
+		bool success = scene[ids[0]]->Intersection(*scene[ids[1]], *newMesh, errMsg);
+
+		selectionManager.clearSelection();
+		selectionManager.addSelection({ newMeshId, newMeshId });
+		emit meshCountChanged(scene.MeshCount());
+		emit selectionChanged(-1);
+		emit selectionChanged(newMeshId);
+
+		renderer.UpdateGeometry();
+		renderer.UpdateSelection(selectionManager);
+		renderer.UpdateTransforms();
+
+		if (!success) {
+			QString msg("Couldn't perform intersection properly: ");
+			msg += errMsg;
+			QMessageBox::warning(this, "Failed Operation", msg);
+		}
+
+		update();
+	}
 };
+
+#else 
+	void intersectSelection() {
+		QMessageBox::warning(this, "Missing Package", "Must install version of ABC3D compiled with CGAL to use this feature!");
+	}
+	void subtractSelection() {
+		QMessageBox::warning(this, "Missing Package", "Must install version of ABC3D compiled with CGAL to use this feature!");
+	}
+	void mergeSelection() {
+		QMessageBox::warning(this, "Missing Package", "Must install version of ABC3D compiled with CGAL to use this feature!");
+	}
+#endif
 
 class ViewportMenu : public QMenu {
 	//QAction* actions[4];
