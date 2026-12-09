@@ -831,7 +831,7 @@ QPushButton { background-color: #646464; }
            <enum>Qt::ContextMenuPolicy::CustomContextMenu</enum>
           </property>
           <property name="toolTip">
-           <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Inset Tool&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Creates a smaller version of a face within the original face&lt;br/&gt;&lt;br/&gt;Restricted to faces and objects&lt;br/&gt;&lt;br/&gt;'I' Key Shortcut&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+           <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Inset Tool&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Creates a smaller version of a face within the original face&lt;br/&gt;&lt;br/&gt;Restricted to faces&lt;br/&gt;&lt;br/&gt;'I' Key Shortcut&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
           </property>
           <property name="styleSheet">
            <string notr="true">
@@ -878,7 +878,7 @@ QPushButton { background-color: #646464; }
            <enum>Qt::ContextMenuPolicy::CustomContextMenu</enum>
           </property>
           <property name="toolTip">
-           <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Roof Extrusion&lt;/span&gt;&lt;/p&gt;&lt;p&gt;-&lt;br/&gt;'_' Key Shortcut&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+           <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Roof Extrusion&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Pulls a base shape out into mountain ranges and valleys&lt;br/&gt;&lt;br/&gt;Restricted to faces&lt;br/&gt;&lt;br/&gt;'_' Key Shortcut&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
           </property>
           <property name="styleSheet">
            <string notr="true">
@@ -925,7 +925,7 @@ QPushButton { background-color: #646464; }
            <enum>Qt::ContextMenuPolicy::CustomContextMenu</enum>
           </property>
           <property name="toolTip">
-           <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Merge Tool&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Brings up the panel for merge, dissolve, and collapse&lt;br/&gt;&lt;br/&gt;'M' Key Shortcut&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+           <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Constructive Tool &lt;/span&gt;&lt;br/&gt;&lt;/p&gt;&lt;p&gt;Allows you to perform various constructive operations with meshes:&lt;/p&gt;&lt;p&gt;- Merge: combine two meshes into one&lt;/p&gt;&lt;p&gt;- Intersection: creates a new mesh that is the intersection of two others&lt;/p&gt;&lt;p&gt;- Subtraction: removes volume from a mesh by subtracting another from it&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
           </property>
           <property name="styleSheet">
            <string notr="true">
@@ -2162,8 +2162,8 @@ QTabBar {border: 0px; }</string>
                <rect>
                 <x>0</x>
                 <y>0</y>
-                <width>280</width>
-                <height>600</height>
+                <width>152</width>
+                <height>222</height>
                </rect>
               </property>
               <layout class="QGridLayout" name="gridLayout">
@@ -2427,8 +2427,8 @@ QTabBar {border: 0px; }</string>
                <rect>
                 <x>0</x>
                 <y>0</y>
-                <width>280</width>
-                <height>600</height>
+                <width>168</width>
+                <height>224</height>
                </rect>
               </property>
               <layout class="QVBoxLayout" name="verticalLayout_2">
@@ -2615,7 +2615,7 @@ max-height: 2px;</string>
          </widget>
          <widget class="QWidget" name="cameraPanel">
           <property name="styleSheet">
-           <string notr="true">border: 0px solid transparent;</string>
+           <string notr="true"/>
           </property>
           <layout class="QVBoxLayout" name="verticalLayout_5">
            <property name="spacing">
@@ -2649,8 +2649,8 @@ max-height: 2px;</string>
                <rect>
                 <x>0</x>
                 <y>0</y>
-                <width>282</width>
-                <height>602</height>
+                <width>280</width>
+                <height>600</height>
                </rect>
               </property>
               <layout class="QVBoxLayout" name="verticalLayout_14">
@@ -2826,7 +2826,7 @@ padding-bottom: 10px;
                   </sizepolicy>
                  </property>
                  <property name="styleSheet">
-                  <string notr="true">border: 1px solid transparent;</string>
+                  <string notr="true"/>
                  </property>
                 </widget>
                </item>
