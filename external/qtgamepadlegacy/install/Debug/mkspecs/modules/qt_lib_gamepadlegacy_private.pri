@@ -1,0 +1,11 @@
+QT.gamepadlegacy_private.VERSION = 6.7.0
+QT.gamepadlegacy_private.name = QtGamepadLegacy
+QT.gamepadlegacy_private.module =
+QT.gamepadlegacy_private.libs = $$QT_MODULE_LIB_BASE
+QT.gamepadlegacy_private.includes = $$QT_MODULE_INCLUDE_BASE/QtGamepadLegacy/6.7.0 $$QT_MODULE_INCLUDE_BASE/QtGamepadLegacy/6.7.0/QtGamepadLegacy
+QT.gamepadlegacy_private.frameworks = 
+QT.gamepadlegacy_private.depends = core_private gamepadlegacy
+QT.gamepadlegacy_private.uses = 
+QT.gamepadlegacy_private.module_config = v2 internal_module
+QT.gamepadlegacy_private.enabled_features = 
+QT.gamepadlegacy_private.disabled_features = 
