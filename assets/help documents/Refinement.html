@@ -5,36 +5,68 @@
 <body>
 
     <h1>Refinement</h1>
+    <p>
+        This tool helps you add or remove resolution. Access it with the 'Z' key, or the refine button in the left toolbar
+    </p>
     <h3><a href="Subdivision.html" style="color: #0086ff;">Subdivision</a></h3>
     <p>
-        Splits an element into more faces, edges, and vertices<br />
-        Used to make higher resolution meshes
+        Splits an element into more faces, edges, and vertices<br /><br />
+        Used to make higher resolution meshes <br /><br />
         Restricted to vertices, faces, and objects
     </p>
-    <h3><a href="Subdivision.html" style="color: #0086ff;">Subdivision + Smoothing</a></h3>
     <p>
-        Splits an object into more faces, edges, and vertices; and then smooths the entire object <br />
-        Used to make higher resolution meshes <br />
+        Here's an example of subdividing an object<br />
+        <img src="assets\tutorials\tutorial images\Complex Operations\Subdivision.png" alt="Subdivision" width="192" height="108">
     </p>
+
     <h3><a href="Subdivision + Smoothing.html" style="color: #0086ff;">Subdivision + Smoothing</a></h3>
     <p>
-        Splits a face or object into triangles
+        Splits a face or object into triangles <br /><br />
+        Used to make higher resolution meshes <br /><br />
+        Restricted to objects
+    </p>
+    <p>
+        Here's an example of subdividing and smoothing an object<br />
+        <img src="assets\tutorials\tutorial images\Complex Operations\Subdivision+Smoothing.png" alt="Subdivision+Smoothing" width="192" height="108">
+    </p>
+
+    <h3><a href="Triangulation.html" style="color: #0086ff;">Triangulation</a></h3>
+    <p>
+        Splits a face or object into triangles <br /><br />
         Used to make higher resolution meshes
     </p>
+    <p>
+        Here's an example of triangulating an object<br />
+        <img src="assets\tutorials\tutorial images\Complex Operations\Triangulation.png" alt="Triangulation" width="192" height="108">
+    </p>
+
     <h3><a href="Decimation.html" style="color: #0086ff;">Decimation</a></h3>
     <p>
-        This destroys part of an object, reducing it to a simpler resolution while trying to keep the general form the same <br />
-        The field below the decimation button lets you determine how much of the original shape to keep and how much to get rid of<br />
-
-        Decimation is a very expensive operation that prevents you from doing anything else. <br>
-        In the event that it will take a while, ABC3D will warn you beforehand and ask for confirmation
-
-        The result is all triangles, so quad edge loops are lost and Loop Cut stops at the new triangles
-        Open edges (holes and borders) are kept in place <br />
+        This destroys part of an object, reducing it to a simpler resolution while trying to keep the general form the same <br /><br />
+        The field below the decimation button lets you determine how much of the original shape to keep and how much to get rid of
     </p>
+    <p>
+        Decimation is a very expensive operation that prevents you from doing anything else. <br><br />
+        In the event that it will take a while, ABC3D will warn you beforehand and ask for confirmation
+    </p>
+    <p>
+        The result is all triangles, so quad edge loops are lost and Loop Cut stops at the new triangles
+        Open edges (holes and borders) are kept in place
+    </p>
+
+    <p>
+        Here's an example of decimating an object <br />
+        <img src="assets\tutorials\tutorial images\Complex Operations\Decimation.png" alt="Decimation" width="192" height="108">
+    </p>
+
     <h3><a href="Edge Flipping.html" style="color: #0086ff;">Edge Flipping</a></h3>
     <p>
         Changing the direction of a diagonal edge in a triangulated face
+    </p>
+    <p>
+        Here's an example of flipping an edge on a triangulated cube<br />
+        <img src="assets\tutorials\tutorial images\Complex Operations\Triangulation.png" alt="Base Cube" width="192" height="108">
+        <img src="assets\tutorials\tutorial images\Complex Operations\Edge Flip.png" alt="" width="192" height="108">
     </p>
 </body>
 </html>

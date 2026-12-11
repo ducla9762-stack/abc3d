@@ -296,22 +296,11 @@ void Viewport::mousePressEvent(QMouseEvent* event) {
 	mouseAction.MousePress(pos.x, pos.y, this->width(), this->height());
 
 #ifdef CGAL_AVAILABLE
+	// AI-generated
 	if (actionParams.action == ROOF_EXTRUDE) {
-		Element activeElm = selectionManager.getActiveElement();
-		if (activeElm != FACE) { return; }
-		if (selectionManager.getSelectedItems().empty()) { return; }
-
-		for (const SelectionItem& item : selectionManager.getSelectedItems()) {
-			if (item.meshId >= scene.MeshCount()) { continue; }
-			actionParams.dirs.emplace_back();
-			actionParams.elements.push_back(MAX_UINT);
-			actionParams.elements.push_back(item.meshId);
-			scene[item.meshId]->RoofExtrude(item.componentId, actionParams.elements, actionParams.dirs.back());
-		}
-
-		renderer.UpdateGeometry();
-
-		return;
+		actionParams.stage = 0;
+		actionParams.ClearActionDirs();
+		actionParams.ClearElements();
 	}
 #endif
 
@@ -422,6 +411,14 @@ void Viewport::mouseReleaseEvent(QMouseEvent* event) {
 
 		return;
 	}
+
+	// Ai-generated
+	else if (actionParams.action == ROOF_EXTRUDE) {
+		actionParams.stage = 0;
+		actionParams.ClearActionDirs();
+		actionParams.ClearElements();
+	}
+
 #endif
 
 	if (actionParams.action == EXTRUDE && actionParams.stage == 1) {
@@ -781,49 +778,52 @@ void Viewport::setAction(Action action) {
 		enableAllElements();
 	}
 
+	else if (action == ROTATE) {
+		disableAllElements();
+		enableElementObject();
+	}
+	
+	else if (action == SCALE) {
+		enableAllElements();
+		disableElementVertex();
+	}
+
 	else if (action == TRANSLATE_OUT) {
-		enableElementVertex();
-		enableElementEdge();
-		enableElementFace();
+		enableAllElements();
 		disableElementObject();
 	}
 
 	else if (action == TRANSLATE_EDGE) {
+		disableAllElements();
 		enableElementVertex();
-		disableElementEdge();
-		disableElementFace();
-		disableElementObject();
+	}
+
+	else if (action == EXTRUDE) {
+		enableAllElements();
+		disableElementVertex();
 	}
 
 	if (action == MERGE) {
+		disableAllElements();
 		enableElementVertex();
-		disableElementEdge();
-		disableElementFace();
-		disableElementObject();
 	}
-	else if (action == COLLAPSE) {
+	else if (action == DISSOLVE || action == COLLAPSE || action == LOOPCUT) {
+		disableAllElements();
 		enableElementEdge();
-		disableElementVertex();
-		disableElementFace();
-		disableElementObject();
-	}
-	else if (action == DISSOLVE || action == LOOPCUT) {
-		enableElementEdge();
-		disableElementVertex();
-		disableElementFace();
-		disableElementObject();
 	}
 	if (action == KNIFE) {
 		enableAllElements();
 		knifeBegin();
 	}
 
-	if (action == INSET) {
-
+	if (action == INSET || action == ROOF_EXTRUDE) {
+		disableAllElements();
+		enableElementFace();
 	}
 
-	if (action == ROOF_EXTRUDE) {
-
+	if (action == CONSTRUCT) {
+		disableAllElements();
+		enableElementObject();
 	}
 
 	hoveredGizmoAxis = MAX_UINT;
@@ -1444,7 +1444,29 @@ bool Viewport::bevelDrag() {
 bool Viewport::roofExtrudeDrag() {
 #ifdef CGAL_AVAILABLE
 	Element activeElm = selectionManager.getActiveElement();
-	if (activeElm != FACE || actionParams.elements.empty()) { return false; }
+	if (activeElm != FACE || selectionManager.getSelectedItems().empty()) { return false; }
+
+	if (actionParams.stage == 0) {
+		actionParams.ClearActionDirs();
+		actionParams.ClearElements();
+
+		// Moved this over from mousePress
+		for (const SelectionItem& item : selectionManager.getSelectedItems()) {
+			if (item.meshId >= scene.MeshCount()) {
+				continue;
+			}
+			actionParams.dirs.emplace_back();
+			actionParams.elements.push_back(MAX_UINT);
+			actionParams.elements.push_back(item.meshId);
+			scene[item.meshId]->RoofExtrude(item.componentId, actionParams.elements,
+				actionParams.dirs.back());
+		}
+
+		if (actionParams.elements.empty()) { return false; }
+		actionParams.stage = 1;
+	}
+
+	if (actionParams.elements.empty()) { return false; }
 
 	const uint size = uint(actionParams.elements.size());
 	uint currMesh = MAX_UINT;
@@ -1464,7 +1486,9 @@ bool Viewport::roofExtrudeDrag() {
 		}
 	}
 
+	makeCurrent();
 	renderer.UpdateGeometry();
+	update();
 
 	return true;
 #else

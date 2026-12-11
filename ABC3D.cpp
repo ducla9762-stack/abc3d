@@ -22,6 +22,7 @@ ABC3D::ABC3D(QWidget *parent)
     helpFileModel->setRootPath(helpPath);
     ui.helpTree->setModel(helpFileModel);
     ui.helpTree->setRootIndex(helpFileModel->index(helpPath));
+    ui.helpTree->setIconSize(QSize(0, 0));
     ui.helpTree->setColumnHidden(1, true);
     ui.helpTree->setColumnHidden(2, true);
     ui.helpTree->setColumnHidden(3, true);
@@ -54,6 +55,7 @@ ABC3D::ABC3D(QWidget *parent)
     tutorialFileModel->setRootPath(tutorialPath);
     ui.tutorialTree->setModel(tutorialFileModel);
     ui.tutorialTree->setRootIndex(tutorialFileModel->index(tutorialPath));
+    ui.tutorialTree->setIconSize(QSize(0, 0));
     ui.tutorialTree->setColumnHidden(1, true);
     ui.tutorialTree->setColumnHidden(2, true);
     ui.tutorialTree->setColumnHidden(3, true);
@@ -118,10 +120,11 @@ ABC3D::ABC3D(QWidget *parent)
 
     QStringList searchList;
     searchList << "Additive Selection Mode" << "Beveling" << "Camera" << "Classic Selection Mode" << "Collapsing Edges" << "Colors"
-        << "Controller Inputs" << "Controls"  << "Dissolving Edges" << "Decimation" << "Deletion" << "Duplication" << "Edge Flipping" 
+        << "Constructive" << "Controller Inputs" << "Controls" << "Decimation" << "Deletion" << "Dissolving Edges" << "Duplication" << "Edge Flipping"
         << "Edge Translation Mode" << "Edges" << "Elements" << "Extrusion" << "Faces" << "Free Camera Mode"
         << "Free Translation Mode" << "Import + Export " << "Insetting" << "Knife Tool" << "Local Scale Mode" << "Loop Cutting"
-        << "Merging" << "Objects" << "Orbit Camera Mode" << "Outward Translation Mode" << "Pivot" << "Reference Images" << "Refinement" << "Rotation" << "Save + Save As"
+        << "Merging" << "Mesh Addition" << "Mesh Intersection" << "Mesh Subtraction" << "Objects" << "Orbit Camera Mode" 
+        << "Outward Translation Mode" << "Pivot" << "Reference Images" << "Refinement" << "Roof Extrusion" << "Rotation" << "Save + Save As"
         << "Scale" << "Scene" << "Selection" << "Shapes" << "Simple Mode" << "Start Menu" << "Subdivision" << "Subdivision + Smoothing"
         << "Translation" << "Triangulation" << "Undo + Redo << ""Vertices" << "World Scale Mode";
     QCompleter* searchCompleter = new QCompleter(searchList, this);
@@ -151,6 +154,9 @@ ABC3D::ABC3D(QWidget *parent)
     QObject::connect(ui.knifeToolButton, &QPushButton::released, ui.viewport, &Viewport::setActionKnife);
     QObject::connect(ui.loopCutToolButton, &QPushButton::released, ui.viewport, &Viewport::setActionLoopCut);
     QObject::connect(ui.mergeToolButton, &QPushButton::released, ui.viewport, &Viewport::setActionMerge);
+    QObject::connect(ui.meshBooleanButton, &QPushButton::released, ui.viewport, &Viewport::setActionConstruct);
+    QObject::connect(ui.extrudeToolButton, &QPushButton::released, ui.viewport, &Viewport::setActionExtrude);
+
 
     // Pulls up subdivide panel
     QObject::connect(ui.subdivideToolButton, &QPushButton::released, this, [=]() { 
@@ -210,6 +216,16 @@ ABC3D::ABC3D(QWidget *parent)
     // Pulls up merge panel
     QObject::connect(ui.mergeToolButton, &QPushButton::released, this, [=]() {
         ui.mergeModeButton->setChecked(true);
+        ui.bottomRightPanels->setCurrentIndex(0);
+        });
+
+    // Pulls up properties panel for insetting
+    QObject::connect(ui.insetToolButton, &QPushButton::released, this, [=]() {
+        ui.bottomRightPanels->setCurrentIndex(0);
+        });
+
+    // Pulls up properties panel for roof extrusion
+    QObject::connect(ui.roofExtrudeToolButton, &QPushButton::released, this, [=]() {
         ui.bottomRightPanels->setCurrentIndex(0);
         });
 
@@ -984,6 +1000,18 @@ void ABC3D::keyPressEvent(QKeyEvent* event) {
         showPropertiesPanel();
         ui.loopCutToolButton->setChecked(true);
         break;
+    case Qt::Key_F:
+        event->accept();
+        ui.viewport->setActionRoofExtrude();
+        showPropertiesPanel();
+        ui.roofExtrudeToolButton->setChecked(true);
+        break;
+    case Qt::Key_N:
+        event->accept();
+        ui.viewport->setActionConstruct();
+        ui.bottomRightPanels->setCurrentIndex(4);
+        ui.meshBooleanButton->setChecked(true);
+        break;
     // Loop cut: more or fewer parallel cuts
     case Qt::Key_Plus:
     case Qt::Key_Equal:
@@ -1110,9 +1138,10 @@ void ABC3D::keyPressEvent(QKeyEvent* event) {
     // Inset
     case Qt::Key_I:
         event->accept();
-        //ui.viewport.setActionInset();
-
+        ui.viewport->setActionInset();
         ui.insetToolButton->setChecked(true);
+        ui.bottomRightPanels->setCurrentIndex(0);
+        break;
     default:
         QMainWindow::keyPressEvent(event);
         return;

@@ -157,7 +157,7 @@ public:
 	enum Action {
 		CAMERA, SELECT, TRANSLATE_OUT, TRANSLATE_FREE, TRANSLATE_AXIS, TRANSLATE_EDGE,
 		SCALE, EXTRUDE, BEVEL, SHAPE, ROTATE, KNIFE, MERGE, COLLAPSE, DISSOLVE, LOOPCUT,
-		INSET, ROOF_EXTRUDE
+		INSET, ROOF_EXTRUDE, CONSTRUCT
 	};
 
 	Element getActiveElement();
@@ -208,6 +208,7 @@ private:
 		std::vector<Vec3f> dirs;
 		uint mesh = 0;
 		Element elementType = OBJECT; // may be different from selection element type
+		bool actionInitialzed = false;
 		void ClearActionDirs() { std::vector<Vec3f>().swap(dirs); }
 		void ClearElements() { std::vector<uint>().swap(elements); }
 	};
@@ -717,7 +718,14 @@ public slots:
 		if (reducedSelection) { emitSelectionChanged(); }
 	}
 
-	void setActionExtrude() { setAction(EXTRUDE); }
+	void setActionExtrude() { 
+		if (getActiveElement() == VERTEX) {
+			setActiveElement(OBJECT);
+			elementButtons[3]->setChecked(true);
+			emit selectionChanged(-1);
+		}
+		setAction(EXTRUDE);
+	}
 	void setActionBevel() { setAction(BEVEL); }
 	void setActionScale() {
 		StepScope step(this, "Select");
@@ -726,11 +734,13 @@ public slots:
 			elementButtons[3]->setChecked(true);
 			emit selectionChanged(-1);
 		}
-		setAction(SCALE); }
+		setAction(SCALE); 
+	}
 	void setActionRotate() {
 		StepScope step(this, "Select");
 		if (getActiveElement() != OBJECT) {
 			setActiveElement(OBJECT);
+			elementButtons[3]->setChecked(true);
 			emit selectionChanged(-1);
 		}
 		elementButtons[3]->setChecked(true);
@@ -772,7 +782,10 @@ public slots:
 
 	void setActionInset() {
 #ifdef CGAL_AVAILABLE
-		setAction(INSET); 
+		setActiveElement(FACE);
+		elementButtons[2]->setChecked(true);
+		emit elementChanged(FACE);
+		setAction(INSET);
 #else
 		QMessageBox::warning(this, "Missing Package", "Must install version of ABC3D compiled with CGAL to use this feature!");
 #endif
@@ -780,10 +793,20 @@ public slots:
 
 	void setActionRoofExtrude() { 
 #ifdef CGAL_AVAILABLE
-		setAction(ROOF_EXTRUDE); 
+		setActiveElement(FACE);
+		elementButtons[2]->setChecked(true);
+		emit elementChanged(FACE);
+		setAction(ROOF_EXTRUDE);
 #else
 		QMessageBox::warning(this, "Missing Package", "Must install version of ABC3D compiled with CGAL to use this feature!");
 #endif
+	}
+
+	void setActionConstruct() {
+		setActiveElement(OBJECT);
+		elementButtons[3]->setChecked(true);
+		emit elementChanged(OBJECT);
+		setAction(CONSTRUCT);
 	}
 
 	/// <returns>True while the loop cut tool is the active tool.</returns>
@@ -801,13 +824,6 @@ public slots:
 	/// <summary>Toggles whether the knife also cuts what is hidden from the camera.</summary>
 	void toggleKnifeCutThrough();
 
-	void enableAllElements() {
-		for (int i = 0; i < 4; ++i) {
-			elementButtons[i]->setEnabled(true);
-			elementButtons[i]->setStyleSheet("QPushButton { background-color: #646464; color: white; } QPushButton:checked{ background-color: red; }");
-		}
-	}
-
 	void setElementByIndex(int index) {
 		switch (index) {
 		case 0:
@@ -822,6 +838,20 @@ public slots:
 		case 3:
 			setElementObject();
 			break;
+		}
+	}
+
+	void enableAllElements() {
+		for (int i = 0; i < 4; ++i) {
+			elementButtons[i]->setEnabled(true);
+			elementButtons[i]->setStyleSheet("QPushButton { background-color: #646464; color: white; } QPushButton:checked{ background-color: red; }");
+		}
+	}
+
+	void disableAllElements() {
+		for (int i = 0; i < 4; ++i) {
+			elementButtons[i]->setDisabled(true);
+			elementButtons[i]->setStyleSheet("QPushButton { background-color: #1c1c1c;}");
 		}
 	}
 
